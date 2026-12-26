@@ -1,6 +1,6 @@
 name: Pages
 
-# Publishes the landing page in site/ as it is. There is nothing to build.
+# Publishes the website in site/ as it is. There is nothing to build.
 on:
   push:
     branches: [main]
@@ -33,3 +33,12 @@ jobs:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v5
+      # Bing, Yandex and others take part in IndexNow, Google does not. The key is public: it is also a file in site/.
+      - name: Tell search engines about the pages
+        continue-on-error: true
+        env:
+          KEY: d876a45a3ea57b302abfe3b92db9b026
+        run: |
+          grep -o 'https://[^<]*' site/sitemap.xml |
+            jq -Rn --arg key "$KEY" '[inputs] | {host: (.[0] | split("/")[2]), $key, keyLocation: (.[0] + $key + ".txt"), urlList: .}' |
+            curl --fail-with-body --silent --show-error --max-time 30 --json @- https://api.indexnow.org/indexnow

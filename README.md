@@ -3,7 +3,8 @@
 Tests that one customer of your SaaS cannot get another customer's data, all the way from the API call through the
 background job to the file it produces. A check that proves nothing does not pass.
 
-**[See the leak happen, step by step](https://sribalaji205.github.io/tenantproof/)**
+**[See the leak happen, step by step](https://sribalaji205.github.io/tenantproof/)** ·
+**[Guide: how to test tenant isolation](https://sribalaji205.github.io/tenantproof/how-to-test-tenant-isolation/)**
 
 > **Status: early.** Two checks work end to end against the included lab app, and against
 > [an open-source app written by someone else](examples/langfuse/). Nothing is published to npm yet.
@@ -157,6 +158,7 @@ This is a test of TenantProof, not a security review of Langfuse.
 ## What it does not do yet
 
 - It finds data one tenant can **read**. It does not detect one tenant changing or deleting another's data.
+- It looks for the data of the two test tenants you give it. Data of a third one goes unnoticed.
 - `checkOverlap` proves that the work overlapped, not that it hit the one moment that matters. A rare mix-up can still
   be missed. More rounds find rarer ones.
 - `checkOverlap` has to know when a job started and ended. Not every app stores that. Langfuse, for example, only

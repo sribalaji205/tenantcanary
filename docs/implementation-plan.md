@@ -93,13 +93,28 @@ time.
 ## Website (26 Dec 2026)
 
 The landing page is in `site/`. `.github/workflows/pages.yml` publishes it to
-<https://sribalaji205.github.io/tenantproof/> when a push to `main` changes it. It is plain HTML, CSS and JavaScript in
-one file, and it loads nothing from other sites.
+<https://sribalaji205.github.io/tenantproof/> when a push to `main` changes it. It is plain HTML, CSS and JavaScript
+without a build step, and it loads nothing from other sites. There are two pages: the home page, and a guide on testing
+tenant isolation in `site/how-to-test-tenant-isolation/`. The guide's code example ran against the eight lab apps, five
+times each: it passed for the two safe ones and failed for the six broken ones.
 
 GitHub Pages has to be turned on once: repository Settings → Pages → Source → "GitHub Actions".
 
 The page repeats facts from this repository, so update it when one of them changes: the lab apps and their verdicts, the
-sample report, the 387 repeated runs, the limits, the roadmap and the code example.
+sample report, the test numbers, the Langfuse results, the limits, the roadmap and the code examples. The scripts and
+the styles are shared by both pages. The Content-Security-Policy in each page holds the hash of the one inline script,
+so changing that script means changing the hash.
+
+**Search engines.** After each deployment the workflow sends the addresses in `sitemap.xml` to IndexNow, which Bing and
+others use. Its key is the `.txt` file with the long name in `site/`; it is public on purpose. When a page is added or
+changed, update `sitemap.xml`. Google does not take part. It needs one manual step by the owner:
+
+1. In [Google Search Console](https://search.google.com/search-console), add the property
+   `https://sribalaji205.github.io/tenantproof/` with the type "URL prefix".
+2. Choose "HTML tag", and put the tag into the head of `site/index.html`. Publish, then press "Verify".
+3. Under "Sitemaps", submit `sitemap.xml`. Under "URL inspection", request indexing for both pages.
+
+Do this after the name is decided, because a new name changes every address.
 
 ## Decisions made in step 2
 

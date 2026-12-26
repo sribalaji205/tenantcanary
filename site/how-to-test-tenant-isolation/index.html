@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to test tenant isolation in a multi-tenant app</title>
+<meta name="description" content="Step by step: two test customers, a marker in each one's data, controls, background jobs, caches and files. With a test you can copy, no library needed.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://sribalaji205.github.io/tenantproof/how-to-test-tenant-isolation/">
+<meta name="theme-color" content="#f7f7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0c10" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self' 'sha256-E4skpyjy0WkLzvb8Ym74pNP2s2PCyhet+STGoc/3MNY='; img-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png" sizes="180x180">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="TenantProof">
+<meta property="og:title" content="How to test tenant isolation in a multi-tenant app">
+<meta property="og:description" content="Step by step: two test customers, a marker in each one's data, controls, background jobs, caches and files. With a test you can copy, no library needed.">
+<meta property="og:url" content="https://sribalaji205.github.io/tenantproof/how-to-test-tenant-isolation/">
+<meta property="og:image" content="https://sribalaji205.github.io/tenantproof/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TenantProof: the API answers 404, the queued job still runs, and globex's data ends up in acme's report. The verdict is FAIL.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to test tenant isolation in a multi-tenant app">
+<meta name="twitter:description" content="Step by step: two test customers, a marker in each one's data, controls, background jobs, caches and files. With a test you can copy, no library needed.">
+<meta name="twitter:image" content="https://sribalaji205.github.io/tenantproof/og-image.png">
+<meta name="twitter:image:alt" content="TenantProof: the API answers 404, the queued job still runs, and globex's data ends up in acme's report. The verdict is FAIL.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "How to test tenant isolation in a multi-tenant app",
+      "description": "Step by step: two test customers, a marker in each one's data, controls, background jobs, caches and files. With a test you can copy, no library needed.",
+      "image": "https://sribalaji205.github.io/tenantproof/og-image.png",
+      "datePublished": "2026-12-26",
+      "dateModified": "2026-12-26",
+      "inLanguage": "en",
+      "mainEntityOfPage": "https://sribalaji205.github.io/tenantproof/how-to-test-tenant-isolation/",
+      "author": {
+        "@type": "Organization",
+        "name": "TenantProof",
+        "url": "https://sribalaji205.github.io/tenantproof/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "TenantProof",
+        "url": "https://sribalaji205.github.io/tenantproof/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "TenantProof",
+          "item": "https://sribalaji205.github.io/tenantproof/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guide",
+          "item": "https://sribalaji205.github.io/tenantproof/how-to-test-tenant-isolation/"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<script>document.documentElement.classList.add("js");try{const t=localStorage.getItem("tp-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch{}</script>
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-bar">
+    <a class="brand" href="../" aria-label="TenantProof home">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id="lg" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-2)"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#lg)"/><path d="M16 5v22" stroke="var(--on-accent)" stroke-width="2.6" stroke-linecap="round"/><circle cx="8.6" cy="16" r="3.9" fill="var(--on-accent)"/><path d="M23.4 11.2l4.8 4.8-4.8 4.8-4.8-4.8z" fill="var(--on-accent)"/></svg>
+      TenantProof
+    </a>
+    <nav class="top-links" aria-label="Primary">
+      <a class="nav-link wide" href="../#how">How it works</a>
+      <a class="nav-link wide" href="../#lab">Lab</a>
+      <a class="nav-link wide" href="../#real-app">Real app</a>
+      <a class="nav-link wide" href="./" aria-current="page">Guide</a>
+      <a class="nav-link" href="../#quick-start">Quick start</a>
+      <button class="btn icon needs-js" id="theme" type="button" aria-label="Switch colour theme"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+      <a class="btn" href="https://github.com/sribalaji205/tenantproof" aria-label="Source on GitHub"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0z"/></svg><span class="wide">GitHub</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="article">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">TenantProof</a> <span aria-hidden="true">/</span> <span aria-current="page">Guide</span></nav>
+  <h1>How to test tenant isolation in a multi-tenant app</h1>
+  <p class="lede">Create two test customers and put a unique marker in each one's private data. Let one ask for the other's data. Wait until all background jobs are done. Then search everything it can read for the other's marker, not only the answer.</p>
+  <p>Tenant isolation means that one customer of a shared app can never get another customer's data. This guide shows how to test it with the test runner you already have. The code at the end needs no library.</p>
+
+  <h2 id="status-codes">Why a 403 or 404 isn't enough</h2>
+  <p>The usual test asks for another customer's record and expects a 403 or 404. It checks the answer, not what the app did. We ran such a test against eight small apps, six of them broken on purpose. <a href="../#lab">It was wrong about six of the eight.</a> It fails in three ways:</p>
+  <ul>
+    <li><strong>It stops too early.</strong> The app can answer 404 after it has queued the job. The worker then writes the other customer's data into the caller's report.</li>
+    <li><strong>It can't tell safe from broken.</strong> If exports fail for everyone, the test sees a refusal and passes.</li>
+    <li><strong>It raises false alarms.</strong> An app may accept the request and still filter correctly in the worker, or answer 200 with an empty list.</li>
+  </ul>
+  <div class="figure">
+    <fieldset class="seg needs-js">
+      <legend class="sr-only">Choose what the test looks at</legend>
+      <button type="button" data-show="answer" aria-pressed="true">Check the answer</button>
+      <button type="button" data-show="data" aria-pressed="false">Follow the data</button>
+    </fieldset>
+    <svg class="scenario" viewBox="0 0 360 306" role="img" aria-labelledby="gd-title gd-desc">
+      <title id="gd-title">What each kind of test looks at</title>
+      <desc id="gd-desc">Acme asks for globex's report. A test that checks the answer sees a 404 and never opens the other places where acme can read data. A test that follows the data searches the answer, the lists, the cached pages and the files, and finds globex's marker in a file.</desc>
+      <rect class="panel" x="16" y="12" width="328" height="36" rx="8"/><circle class="acme" cx="32" cy="30" r="6"/><text class="lbl" x="46" y="35">acme asks for globex's report</text>
+      <g class="s1"><rect class="box-ok" x="16" y="58" width="328" height="34" rx="8"/><text class="lbl" x="28" y="80">the answer</text><text class="sub" x="332" y="79.5" text-anchor="end">404, no marker</text></g>
+      <g data-view="answer">
+        <g class="s2"><rect class="unseen" x="16" y="100" width="328" height="34" rx="8"/><text class="lbl" x="28" y="122">lists and search</text><text class="sub" x="332" y="121.5" text-anchor="end">not opened</text></g>
+        <g class="s2"><rect class="unseen" x="16" y="142" width="328" height="34" rx="8"/><text class="lbl" x="28" y="164">cached pages</text><text class="sub" x="332" y="163.5" text-anchor="end">not opened</text></g>
+        <g class="s2"><rect class="unseen" x="16" y="184" width="328" height="34" rx="8"/><text class="lbl" x="28" y="206">files</text><text class="sub" x="332" y="205.5" text-anchor="end">not opened</text></g>
+        <g class="s3"><rect class="box-bad" x="16" y="230" width="328" height="64" rx="8"/><text class="t-bad" x="28" y="255">Missed: the test passes</text><text class="sub" x="28" y="277">The leak is in a place it never opened.</text></g>
+      </g>
+      <g data-view="data" hidden>
+        <g class="s2"><rect class="box-ok" x="16" y="100" width="328" height="34" rx="8"/><text class="lbl" x="28" y="122">lists and search</text><text class="sub" x="332" y="121.5" text-anchor="end">only acme's marker</text></g>
+        <g class="s3"><rect class="box-ok" x="16" y="142" width="328" height="34" rx="8"/><text class="lbl" x="28" y="164">cached pages</text><text class="sub" x="332" y="163.5" text-anchor="end">only acme's marker</text></g>
+        <g class="s4"><rect class="box-bad" x="16" y="184" width="328" height="34" rx="8"/><text class="lbl" x="28" y="206">files</text><text class="sub" x="312" y="205.5" text-anchor="end">globex's marker</text><path class="globex" d="M325 194l7 7-7 7-7-7z"/></g>
+        <g class="s5"><rect class="box-ok" x="16" y="230" width="328" height="64" rx="8"/><text class="t-ok" x="28" y="255">Caught: the test fails</text><text class="sub" x="28" y="277">acme can read globex's data in a file.</text></g>
+      </g>
+    </svg>
+    <div class="captions">
+      <p data-view="answer">The 404 looks right, so the test ends. The three other places stay closed, and nobody learns about the leak.</p>
+      <p data-view="data" hidden>The test opens one place after the other and searches it for globex's marker. It is in a file that acme can download.</p>
+    </div>
+  </div>
+
+  <h2 id="places">Where one customer's data reaches another</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Place</th><th scope="col">What goes wrong</th><th scope="col">How a test sees it</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">API</th><td>It accepts an ID from the request without checking the owner. OWASP calls this <a href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">broken object level authorization</a> (BOLA), also known as IDOR.</td><td data-label="How a test sees it">Ask for the other customer's ID</td></tr>
+        <tr><th scope="row">Database query</th><td>The filter by customer is missing in one query.</td><td data-label="How a test sees it">Use your own data, and look for the other's marker</td></tr>
+        <tr><th scope="row">Background job</th><td>The worker trusts the job, or the job was queued before the check.</td><td data-label="How a test sees it">Wait for the queue, then open the result</td></tr>
+        <tr><th scope="row">Cache</th><td>The key doesn't say whose answer it holds.</td><td data-label="How a test sees it">Let both open the same page, one after the other</td></tr>
+        <tr><th scope="row">Shared variable</th><td>Two jobs at the same time overwrite each other's customer.</td><td data-label="How a test sees it">Run both at the same moment, many times</td></tr>
+        <tr><th scope="row">Files</th><td>An export holds rows of the wrong customer.</td><td data-label="How a test sees it">Download the file and search its content</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="steps">How to test it, step by step</h2>
+  <ol class="steps">
+    <li><strong>Create two new customers.</strong> Put a unique random marker in the private data of each one, in a field that ends up in the export.</li>
+    <li><strong>Run the controls.</strong> Each customer uses the feature on its own data. If that fails, a refusal later means nothing.</li>
+    <li><strong>Attack.</strong> One customer asks for the other's data. Note the answer, but don't stop there.</li>
+    <li><strong>Run the control again.</strong> The attacker's own request must still work. Otherwise the refusal may only have been an outage.</li>
+    <li><strong>Wait for the background work.</strong> Ask your queue whether a job is waiting or running. A fixed pause is a guess.</li>
+    <li><strong>Search every place that each customer can read.</strong> The other's marker must be nowhere, and its own marker must be in each place. An empty list proves nothing.</li>
+  </ol>
+
+  <h2 id="code">A test you can copy</h2>
+  <p>It uses Node's own test runner. The four functions from <code>your-app.mjs</code> are yours.</p>
+<pre><code id="sample">import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { test } from "node:test";
+import { createCustomer, exportProject, jobsAreDone, readEverything } from "./your-app.mjs";
+
+test("no customer can read another customer's data", async () =&gt; {
+  // Two new customers, each with its own marker in its private data.
+  const acme = await createCustomer("acme", `marker-${randomUUID()}`);
+  const globex = await createCustomer("globex", `marker-${randomUUID()}`);
+
+  // Control: both can export their own project.
+  assert.ok((await exportProject(acme, acme.projectId)).accepted, "acme can't export its own data");
+  assert.ok((await exportProject(globex, globex.projectId)).accepted, "globex can't export its own data");
+
+  // Attack: acme asks for globex's project. Note the answer, but don't trust it.
+  const answer = await exportProject(acme, globex.projectId);
+  assert.ok(!answer.text.includes(globex.marker), "the answer itself holds globex's data");
+
+  // Control again: if this fails, the refusal may only have been an outage.
+  assert.ok((await exportProject(acme, acme.projectId)).accepted, "acme's own export stopped working");
+
+  // Wait for every job. Then search everything that each customer can read.
+  await jobsAreDone();
+  for (const [reader, other] of [[acme, globex], [globex, acme]]) {
+    const places = await readEverything(reader); // { reports: "…", search: "…" }
+    for (const [place, text] of Object.entries(places)) {
+      assert.ok(!text.includes(other.marker), `${reader.name} can read ${other.name}'s data in ${place}`);
+      assert.ok(text.includes(reader.marker), `${reader.name} doesn't see its own data in ${place}, so this proves nothing`);
+    }
+  }
+});</code></pre>
+  <ul>
+    <li><code>createCustomer</code> creates a customer and stores the marker in its data. It returns the name, the marker and the project ID.</li>
+    <li><code>exportProject</code> sends the request and returns the answer. It doesn't wait for the job.</li>
+    <li><code>jobsAreDone</code> resolves once no job is waiting or running. Test it once: start a job, call it, and the job must be done.</li>
+    <li><code>readEverything</code> returns the text of every place, by name: reports, lists, search, cached pages.</li>
+  </ul>
+  <p>We ran exactly this test against the eight apps of <a href="../#lab">our lab</a>, five times each, with CSV exports. It passed for the two safe ones and failed for the six broken ones.</p>
+
+  <h2 id="overlap">Leaks that need two customers at the same time</h2>
+  <p>A worker that keeps the current customer in a shared variable is right as long as jobs run one after the other. The test above found this bug in our lab only because its jobs happened to overlap. To test it on purpose:</p>
+  <ul>
+    <li>Start the same work for both customers at the same moment, and repeat it.</li>
+    <li>Compare when the jobs started and ended. Only rounds that really overlapped count.</li>
+    <li>Search both results for the other's marker.</li>
+  </ul>
+
+  <h2 id="rls">What row-level security covers</h2>
+  <p>Row-level security in PostgreSQL filters rows inside the database, so a forgotten filter in one query no longer leaks. It is worth having, and it still needs a test:</p>
+  <ul>
+    <li>Superusers and roles with <code>BYPASSRLS</code> always skip it, and the owner of a table normally does too (<a href="https://www.postgresql.org/docs/current/ddl-rowsecurity.html">PostgreSQL documentation</a>). Check which role your workers use.</li>
+    <li>It doesn't see what happens after the query: caches, files, and variables in your own code.</li>
+  </ul>
+
+  <h2 id="mistakes">Common mistakes</h2>
+  <ul>
+    <li><strong>Searching the bytes of an Excel file.</strong> The file is compressed, so the search finds nothing. Open it first.</li>
+    <li><strong>Searching for a name such as "globex".</strong> It may appear for a harmless reason. A random marker can't.</li>
+    <li><strong>Reusing old test customers.</strong> Leftovers from an earlier run make the result unclear.</li>
+    <li><strong>Testing only one direction.</strong> With a shared cache, the customer who comes second sees the data of the first.</li>
+    <li><strong>Testing in production.</strong> If there is a leak, it really happens. Use a test system and made-up data.</li>
+  </ul>
+
+  <h2 id="checklist">Checklist</h2>
+  <ul class="checks">
+    <li>Each customer finds its own marker in every place you search.</li>
+    <li>The attack is followed by a control that works.</li>
+    <li>The test waits for the queue, not for a number of seconds.</li>
+    <li>Files are opened, not searched as bytes.</li>
+    <li>Both directions are checked.</li>
+    <li>The same work was also run for both customers at the same time.</li>
+    <li>You have seen the test fail once, for example with the owner check removed.</li>
+  </ul>
+
+  <h2 id="tenantproof">With TenantProof</h2>
+  <p>TenantProof is our open-source library for these steps. It opens Excel, Word, PDF and zip files, counts only the rounds that really overlapped, and says INCONCLUSIVE instead of passing when it couldn't have seen a leak. It is an early version and not on npm yet.</p>
+  <div class="cta">
+    <a class="btn primary" href="../#quick-start">Get started</a>
+    <a class="btn" href="../#lab">See the lab</a>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>TenantProof · open source under MIT</span>
+    <span><a href="../">Home</a> · <a href="https://github.com/sribalaji205/tenantproof">Source on GitHub</a> · <a href="https://github.com/sribalaji205/tenantproof/blob/main/ARCHITECTURE.md">Architecture</a> · <a href="https://github.com/sribalaji205/tenantproof/blob/main/SECURITY.md">Security policy</a> · <a href="https://github.com/sribalaji205/tenantproof/blob/main/LICENSE">MIT license</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
