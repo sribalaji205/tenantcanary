@@ -1,0 +1,44 @@
+{
+  "name": "tenantproof",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tenant isolation checks that refuse to pass without proof, from the API call through background jobs to the file they produce.",
+  "keywords": [
+    "multi-tenant",
+    "tenant-isolation",
+    "security-testing",
+    "bola",
+    "saas"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "test:lab": "npm run build && node --disable-warning=ExperimentalWarning --test \"lab/test/**/*.test.ts\"",
+    "check:package": "node scripts/check-package.mjs",
+    "verify": "npm run typecheck && npm run lint && npm test && npm run build && npm run check:package"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "22.20.8",
+    "aws4fetch": "1.0.20",
+    "typescript": "7.1.2"
+  }
+}
