@@ -6,11 +6,19 @@
   "keywords": [
     "multi-tenant",
     "tenant-isolation",
+    "cross-tenant",
     "security-testing",
     "bola",
+    "idor",
     "saas"
   ],
   "license": "MIT",
+  "homepage": "https://sribalaji205.github.io/tenantproof/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sribalaji205/tenantproof.git"
+  },
+  "bugs": "https://github.com/sribalaji205/tenantproof/issues",
   "type": "module",
   "exports": {
     ".": {

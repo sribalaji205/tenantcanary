@@ -6,7 +6,7 @@
 | 2 | First real test: API, worker and stored file, with planted defects | **Done**, results below |
 | 3 | Overlapping jobs, shared caches, Excel and PDF files, and 200 runs without a false failure | **Done**, results below |
 | 4 | Use it on an open-source app written by someone else | **Done**, results below |
-| 5 | Decide whether to publish v0.1. Check that the name is free first | Not started |
+| 5 | Decide whether to publish v0.1. Check that the name is free first | Name checked: it is taken. **The decision is open**, see below |
 
 `"private": true` in `package.json` blocks an accidental `npm publish` until step 5.
 
@@ -76,6 +76,19 @@ one at a time, and a unit test failed for 167. The other three are the ones name
 
 Not possible: `checkOverlap` for Langfuse's exports. The app does not store when an export started, and it runs one at a
 time.
+
+## Step 5: to be decided
+
+- **The name is taken.** `tenantproof` on npm is a small checker for Supabase projects (0.1.0, June 2026). npm also
+  refuses a new name that differs only in dashes, so `tenant-proof` is no way out. Several other projects on GitHub have
+  the name too, some of them in the same field.
+- **Recommendation: rename before the first release**, while nobody depends on the name and no search engine knows it.
+  `tenantcanary`, `wrongtenant` and `isolationproof` had no package on npm and no repository on GitHub on 26 Dec 2026.
+  The alternative is a name under the maintainer's own npm account, such as `@account/tenantproof`.
+- **Is it ready?** The two checks hold up in the lab and in one real app. What is missing is a user: step 1 has not
+  started. Version 0.1 is a good way to get one, as long as it says how early it is.
+
+[releasing.md](releasing.md) has the steps.
 
 ## Website (26 Dec 2026)
 

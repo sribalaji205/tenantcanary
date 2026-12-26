@@ -11,6 +11,9 @@ npm run test:lab:repeat -- 50 # every scenario 50 times, to find a verdict that 
 docker compose down
 ```
 
+[CI](.github/workflows/ci.yml) runs the first two and the lab on Linux, with the oldest supported version of Node and the
+current one. [examples/langfuse](examples/langfuse/) is a longer test against a real app. Run it before a release.
+
 ## Ground rules
 
 - **No proof, no pass.** If the library cannot tell whether data leaked, the verdict is `INCONCLUSIVE` with a reason.
