@@ -1,10 +1,10 @@
-# TenantProof
+# TenantCanary
 
 Tests that one customer of your SaaS cannot get another customer's data, all the way from the API call through the
 background job to the file it produces. A check that proves nothing does not pass.
 
-**[See the leak happen, step by step](https://sribalaji205.github.io/tenantproof/)** ·
-**[Guide: how to test tenant isolation](https://sribalaji205.github.io/tenantproof/how-to-test-tenant-isolation/)**
+**[See the leak happen, step by step](https://sribalaji205.github.io/tenantcanary/)** ·
+**[Guide: how to test tenant isolation](https://sribalaji205.github.io/tenantcanary/how-to-test-tenant-isolation/)**
 
 > **Status: early.** Two checks work end to end against the included lab app, and against
 > [an open-source app written by someone else](examples/langfuse/). Nothing is published to npm yet.
@@ -52,8 +52,8 @@ You supply the parts only your app knows: how to create a tenant, start the work
 
 ```ts
 import { test } from "node:test"; // or Vitest, Jest, Playwright
-import { assertIsolated, checkIsolation, checkOverlap, createCanary, waitFor } from "tenantproof";
-import type { OverlapCheck } from "tenantproof";
+import { assertIsolated, checkIsolation, checkOverlap, createCanary, waitFor } from "tenantcanary";
+import type { OverlapCheck } from "tenantcanary";
 
 test("a report never contains another tenant's data", async () => {
   // Create two tenants and store each canary in that tenant's private data.
@@ -153,7 +153,7 @@ a BullMQ worker, PostgreSQL, ClickHouse, Redis and file storage. Two new custome
 
 The last row shows that the check can see globex's data in a real export. We also removed one condition from a local
 copy of the app, twice: the project in the cache key, and the owner check of the download. The same checks found both.
-This is a test of TenantProof, not a security review of Langfuse.
+This is a test of TenantCanary, not a security review of Langfuse.
 
 ## What it does not do yet
 

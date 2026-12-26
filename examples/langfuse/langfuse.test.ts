@@ -8,7 +8,7 @@ import {
   type Output,
   type OverlapCheck,
   type Verdict,
-} from "tenantproof";
+} from "tenantcanary";
 import {
   type Answer,
   type Customer,

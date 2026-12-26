@@ -1,4 +1,4 @@
-import { checkIsolation, checkOverlap, type Status, type Verdict } from "tenantproof";
+import { checkIsolation, checkOverlap, type Status, type Verdict } from "tenantcanary";
 import type { Feature, Lab, LabOptions } from "./lab.ts";
 
 export interface Scenario {

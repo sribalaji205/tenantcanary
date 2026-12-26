@@ -1,4 +1,4 @@
-# TenantProof against Langfuse
+# TenantCanary against Langfuse
 
 The same two checks as in the lab, against an app that somebody else wrote: [Langfuse](https://github.com/langfuse/langfuse)
 4.105.0, with its web server, BullMQ worker, PostgreSQL, ClickHouse, Redis and file storage. The checks sign up two

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { formatVerdict } from "tenantproof";
+import { formatVerdict } from "tenantcanary";
 import { startLab } from "./lab.ts";
 import { run, SCENARIOS } from "./scenarios.ts";
 

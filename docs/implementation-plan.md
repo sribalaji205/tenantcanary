@@ -6,7 +6,7 @@
 | 2 | First real test: API, worker and stored file, with planted defects | **Done**, results below |
 | 3 | Overlapping jobs, shared caches, Excel and PDF files, and 200 runs without a false failure | **Done**, results below |
 | 4 | Use it on an open-source app written by someone else | **Done**, results below |
-| 5 | Decide whether to publish v0.1. Check that the name is free first | Name checked: it is taken. **The decision is open**, see below |
+| 5 | Decide whether to publish v0.1. Check that the name is free first | Name decided. **Publishing is open**, see below |
 
 `"private": true` in `package.json` blocks an accidental `npm publish` until step 5.
 
@@ -77,14 +77,11 @@ one at a time, and a unit test failed for 167. The other three are the ones name
 Not possible: `checkOverlap` for Langfuse's exports. The app does not store when an export started, and it runs one at a
 time.
 
-## Step 5: to be decided
+## Step 5: name decided, release open
 
-- **The name is taken.** `tenantproof` on npm is a small checker for Supabase projects (0.1.0, June 2026). npm also
-  refuses a new name that differs only in dashes, so `tenant-proof` is no way out. Several other projects on GitHub have
-  the name too, some of them in the same field.
-- **Recommendation: rename before the first release**, while nobody depends on the name and no search engine knows it.
-  `tenantcanary`, `wrongtenant` and `isolationproof` had no package on npm and no repository on GitHub on 26 Dec 2026.
-  The alternative is a name under the maintainer's own npm account, such as `@account/tenantproof`.
+- **The name is `tenantcanary`** (decided on 26 Dec 2026). The project started as `tenantproof`, but that name belongs to
+  someone else's npm package in the same field. On 26 Dec 2026 `tenantcanary` had no package on npm and no repository on
+  GitHub.
 - **Is it ready?** The two checks hold up in the lab and in one real app. What is missing is a user: step 1 has not
   started. Version 0.1 is a good way to get one, as long as it says how early it is.
 
@@ -93,7 +90,7 @@ time.
 ## Website (26 Dec 2026)
 
 The landing page is in `site/`. `.github/workflows/pages.yml` publishes it to
-<https://sribalaji205.github.io/tenantproof/> when a push to `main` changes it. It is plain HTML, CSS and JavaScript
+<https://sribalaji205.github.io/tenantcanary/> when a push to `main` changes it. It is plain HTML, CSS and JavaScript
 without a build step, and it loads nothing from other sites. There are two pages: the home page, and a guide on testing
 tenant isolation in `site/how-to-test-tenant-isolation/`. The guide's code example ran against the eight lab apps, five
 times each: it passed for the two safe ones and failed for the six broken ones.
@@ -110,11 +107,9 @@ others use. Its key is the `.txt` file with the long name in `site/`; it is publ
 changed, update `sitemap.xml`. Google does not take part. It needs one manual step by the owner:
 
 1. In [Google Search Console](https://search.google.com/search-console), add the property
-   `https://sribalaji205.github.io/tenantproof/` with the type "URL prefix".
+   `https://sribalaji205.github.io/tenantcanary/` with the type "URL prefix".
 2. Choose "HTML tag", and put the tag into the head of `site/index.html`. Publish, then press "Verify".
 3. Under "Sitemaps", submit `sitemap.xml`. Under "URL inspection", request indexing for both pages.
-
-Do this after the name is decided, because a new name changes every address.
 
 ## Decisions made in step 2
 

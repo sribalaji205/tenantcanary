@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TenantProof: test tenant isolation in multi-tenant SaaS apps</title>
+<title>TenantCanary: test tenant isolation in multi-tenant apps</title>
 <meta name="description" content="Open-source TypeScript library that tests tenant isolation: can one customer of your SaaS get another's data through an API, a job, a cache or a file?">
 <meta name="robots" content="index,follow,max-image-preview:large">
-<link rel="canonical" href="https://sribalaji205.github.io/tenantproof/">
+<link rel="canonical" href="https://sribalaji205.github.io/tenantcanary/">
 <meta name="theme-color" content="#f7f7f9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0c10" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -15,43 +15,43 @@
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="TenantProof">
-<meta property="og:title" content="TenantProof: catch tenant data leaks that a 404 hides">
+<meta property="og:site_name" content="TenantCanary">
+<meta property="og:title" content="TenantCanary: catch tenant data leaks that a 404 hides">
 <meta property="og:description" content="Test that one customer of your SaaS can't get another customer's data, from the API call through the background job to the stored file.">
-<meta property="og:url" content="https://sribalaji205.github.io/tenantproof/">
-<meta property="og:image" content="https://sribalaji205.github.io/tenantproof/og-image.png">
+<meta property="og:url" content="https://sribalaji205.github.io/tenantcanary/">
+<meta property="og:image" content="https://sribalaji205.github.io/tenantcanary/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="TenantProof: the API answers 404, the queued job still runs, and globex's data ends up in acme's report. The verdict is FAIL.">
+<meta property="og:image:alt" content="TenantCanary: the API answers 404, the queued job still runs, and globex's data ends up in acme's report. The verdict is FAIL.">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="TenantProof: catch tenant data leaks that a 404 hides">
+<meta name="twitter:title" content="TenantCanary: catch tenant data leaks that a 404 hides">
 <meta name="twitter:description" content="Test that one customer of your SaaS can't get another customer's data, from the API call through the background job to the stored file.">
-<meta name="twitter:image" content="https://sribalaji205.github.io/tenantproof/og-image.png">
-<meta name="twitter:image:alt" content="TenantProof: the API answers 404, the queued job still runs, and globex's data ends up in acme's report. The verdict is FAIL.">
+<meta name="twitter:image" content="https://sribalaji205.github.io/tenantcanary/og-image.png">
+<meta name="twitter:image:alt" content="TenantCanary: the API answers 404, the queued job still runs, and globex's data ends up in acme's report. The verdict is FAIL.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "WebSite",
-      "@id": "https://sribalaji205.github.io/tenantproof/#website",
-      "name": "TenantProof",
-      "url": "https://sribalaji205.github.io/tenantproof/",
+      "@id": "https://sribalaji205.github.io/tenantcanary/#website",
+      "name": "TenantCanary",
+      "url": "https://sribalaji205.github.io/tenantcanary/",
       "inLanguage": "en"
     },
     {
       "@type": "SoftwareSourceCode",
-      "@id": "https://sribalaji205.github.io/tenantproof/#code",
-      "name": "TenantProof",
+      "@id": "https://sribalaji205.github.io/tenantcanary/#code",
+      "name": "TenantCanary",
       "description": "Open-source library that tests tenant isolation: whether one customer of a SaaS app can read another customer's data through an API, a background job, a cache or a stored file.",
       "keywords": "tenant isolation, multi-tenant, SaaS, security testing, BOLA, IDOR",
-      "url": "https://sribalaji205.github.io/tenantproof/",
-      "codeRepository": "https://github.com/sribalaji205/tenantproof",
+      "url": "https://sribalaji205.github.io/tenantcanary/",
+      "codeRepository": "https://github.com/sribalaji205/tenantcanary",
       "programmingLanguage": "TypeScript",
       "runtimePlatform": "Node.js",
       "license": "https://spdx.org/licenses/MIT.html",
-      "isPartOf": { "@id": "https://sribalaji205.github.io/tenantproof/#website" }
+      "isPartOf": { "@id": "https://sribalaji205.github.io/tenantcanary/#website" }
     }
   ]
 }
@@ -65,9 +65,9 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap top-bar">
-    <a class="brand" href="./" aria-label="TenantProof home">
+    <a class="brand" href="./" aria-label="TenantCanary home">
       <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id="lg" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-2)"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#lg)"/><path d="M16 5v22" stroke="var(--on-accent)" stroke-width="2.6" stroke-linecap="round"/><circle cx="8.6" cy="16" r="3.9" fill="var(--on-accent)"/><path d="M23.4 11.2l4.8 4.8-4.8 4.8-4.8-4.8z" fill="var(--on-accent)"/></svg>
-      TenantProof
+      TenantCanary
     </a>
     <nav class="top-links" aria-label="Primary">
       <a class="nav-link wide" href="#how">How it works</a>
@@ -76,7 +76,7 @@
       <a class="nav-link wide" href="how-to-test-tenant-isolation/">Guide</a>
       <a class="nav-link" href="#quick-start">Quick start</a>
       <button class="btn icon needs-js" id="theme" type="button" aria-label="Switch colour theme"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
-      <a class="btn" href="https://github.com/sribalaji205/tenantproof" aria-label="Source on GitHub"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0z"/></svg><span class="wide">GitHub</span></a>
+      <a class="btn" href="https://github.com/sribalaji205/tenantcanary" aria-label="Source on GitHub"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0z"/></svg><span class="wide">GitHub</span></a>
     </nav>
   </div>
 </header>
@@ -92,7 +92,7 @@
         <p class="lede">An open-source library that tests tenant isolation: one customer of your SaaS must not get another's data, from the API call through the background job to the stored file. If a check can't prove it, it doesn't pass.</p>
         <div class="cta">
           <a class="btn primary" href="#quick-start">Get started</a>
-          <a class="btn" href="https://github.com/sribalaji205/tenantproof">View the source on GitHub</a>
+          <a class="btn" href="https://github.com/sribalaji205/tenantcanary">View the source on GitHub</a>
         </div>
         <p class="fact-line">MIT licensed. The library has no dependencies, makes no network requests of its own and collects no telemetry.</p>
       </div>
@@ -197,7 +197,7 @@
         <p class="eyebrow">01 · Problem</p>
         <h2>A 404 is not proof</h2>
         <p>Most tenant isolation tests ask the API for another customer's record and expect a 403 or 404. That shows what the API answered. It doesn't show what the system did next: a job may already be queued, and its worker may write the other customer's data into a file the caller can open.</p>
-        <p>TenantProof follows the request to the end. It waits for the background work, then searches everything the attacker can read. It also checks that the feature works at all, because <strong>a broken app leaks nothing either</strong>.</p>
+        <p>TenantCanary follows the request to the end. It waits for the background work, then searches everything the attacker can read. It also checks that the feature works at all, because <strong>a broken app leaks nothing either</strong>.</p>
       </div>
       <ul class="ways">
         <li class="rv"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path class="room" d="M3 5h22v18H3zM14 5v4.5M14 18.5V23"/><path class="trail" d="M14 14h8"/><path class="globex slip" d="M8.5 9.8l4.2 4.2-4.2 4.2L4.3 14z"/></svg><span>The API queues the export job, then answers 404.</span></li>
@@ -221,11 +221,11 @@
         <fieldset class="seg needs-js">
           <legend class="sr-only">Choose a test</legend>
           <button type="button" data-show="status" aria-pressed="true">Status-code test</button>
-          <button type="button" data-show="proof" aria-pressed="false">TenantProof</button>
+          <button type="button" data-show="proof" aria-pressed="false">TenantCanary</button>
         </fieldset>
         <svg class="scenario" viewBox="0 0 360 300" role="img" aria-labelledby="sc-title sc-desc">
           <title id="sc-title">Timeline of one cross-tenant request</title>
-          <desc id="sc-desc">The API queues the job and answers 404. After that, the worker reads globex's rows and stores them in acme's report. A status-code test passes at the 404 and ends before the worker runs. TenantProof waits for the worker, inspects the report and fails.</desc>
+          <desc id="sc-desc">The API queues the job and answers 404. After that, the worker reads globex's rows and stores them in acme's report. A status-code test passes at the 404 and ends before the worker runs. TenantCanary waits for the worker, inspects the report and fails.</desc>
 
           <line class="axis" x1="16" y1="32" x2="350" y2="32"/>
           <path class="tip" d="M349 28l7 4-7 4z"/>
@@ -280,7 +280,7 @@
         </svg>
         <div class="captions">
           <p data-view="status">A test that only checks the status code sees the 404 and passes. The worker then writes Globex's data into Acme's report, after the test has ended.</p>
-          <p data-view="proof" hidden>TenantProof waits until the job is done, then opens every report Acme can read. Globex's canary is in one of them, so the test fails.</p>
+          <p data-view="proof" hidden>TenantCanary waits until the job is done, then opens every report Acme can read. Globex's canary is in one of them, so the test fails.</p>
         </div>
       </div>
     </div>
@@ -392,7 +392,7 @@
       <div class="rv">
         <p class="eyebrow">06 · Files</p>
         <h2>It reads the files your customers download</h2>
-        <p class="section-lede">An Excel export is a compressed file. Search its bytes for a name and you find nothing, even when the name is in the first row. TenantProof opens the file. If it can't read all of it, the check doesn't pass.</p>
+        <p class="section-lede">An Excel export is a compressed file. Search its bytes for a name and you find nothing, even when the name is in the first row. TenantCanary opens the file. If it can't read all of it, the check doesn't pass.</p>
       </div>
       <div class="split top">
         <div class="figure rv">
@@ -403,7 +403,7 @@
           </fieldset>
           <svg class="scenario" viewBox="0 0 360 290" role="img" aria-labelledby="fl-title fl-desc">
             <title id="fl-title">Looking for globex's canary in an Excel file</title>
-            <desc id="fl-desc">Acme's report is an Excel file, and globex's canary is in one of its cells, half of it in bold. A search through the bytes of the file finds nothing, because the content is compressed. TenantProof unpacks the file, drops the formatting, joins the two halves and finds the canary.</desc>
+            <desc id="fl-desc">Acme's report is an Excel file, and globex's canary is in one of its cells, half of it in bold. A search through the bytes of the file finds nothing, because the content is compressed. TenantCanary unpacks the file, drops the formatting, joins the two halves and finds the canary.</desc>
             <path class="doc" d="M18 14h17l8 8v24H18z"/><text class="code small" x="30.5" y="40" text-anchor="middle">xlsx</text>
             <text class="lbl" x="56" y="28">acme's report</text>
             <text class="sub" x="56" y="45">globex's canary is in a cell, half of it bold</text>
@@ -451,7 +451,7 @@
           </svg>
           <div class="captions">
             <p data-view="bytes">A plain search looks at the compressed bytes. The canary isn't in them, although every reader of the report can see it.</p>
-            <p data-view="open" hidden>TenantProof unpacks the file, drops the formatting and joins the two halves. Then it searches the text a person would see.</p>
+            <p data-view="open" hidden>TenantCanary unpacks the file, drops the formatting and joins the two halves. Then it searches the text a person would see.</p>
           </div>
         </div>
         <div class="table-wrap rv d1">
@@ -480,7 +480,7 @@
       </div>
       <div class="table-wrap rv">
         <table class="names">
-          <thead><tr><th scope="col">Lab app</th><th scope="col">What is different</th><th scope="col">Status-code test</th><th scope="col">TenantProof</th></tr></thead>
+          <thead><tr><th scope="col">Lab app</th><th scope="col">What is different</th><th scope="col">Status-code test</th><th scope="col">TenantCanary</th></tr></thead>
           <tbody>
             <tr><th scope="row">fixed</th><td>The API checks the owner first, and the worker filters by customer.</td><td data-label="Status-code test">Passes (404)</td><td class="side"><span class="chip t-pass">PASS</span></td></tr>
             <tr><th scope="row">safe-worker</th><td>The API forgets the check, but the worker still filters by customer.</td><td class="wrong" data-label="Status-code test">Fails (202), but nothing leaks</td><td class="side"><span class="chip t-pass">PASS</span></td></tr>
@@ -580,7 +580,7 @@
         <div class="card"><h3>What we learned: a place that shows nothing</h3><p>Our own first version searched an empty list of traces, because of a wrong parameter. Another place still showed acme's canary, so nothing looked odd. Now each place has a name and must show the customer's own canary.</p></div>
         <div class="card"><h3>What we learned: a wait that doesn't wait</h3><p>If <code>settle</code> watches the wrong queue, it returns at once. In the lab, that hid the <code>late-check</code> leak 25 times out of 25. The steps now run in a safer order, and the same mistake hid it 0 times out of 25.</p></div>
       </div>
-      <p class="muted after rv">This tested TenantProof, not Langfuse: four features and two customers are not a security review, and the two projects are not connected. <a href="https://github.com/sribalaji205/tenantproof/tree/main/examples/langfuse">Run it yourself</a>.</p>
+      <p class="muted after rv">This tested TenantCanary, not Langfuse: four features and two customers are not a security review, and the two projects are not connected. <a href="https://github.com/sribalaji205/tenantcanary/tree/main/examples/langfuse">Run it yourself</a>.</p>
     </div>
   </section>
 
@@ -631,7 +631,7 @@
           </table>
         </div>
       </div>
-      <p class="muted after rv">One kind of damage can't be noticed by any reader: if a digit changes in the table that says which letters a PDF font shows, the file can stay valid and show another letter. All results are in <a href="https://github.com/sribalaji205/tenantproof/blob/main/docs/implementation-plan.md">the project log</a>.</p>
+      <p class="muted after rv">One kind of damage can't be noticed by any reader: if a digit changes in the table that says which letters a PDF font shows, the file can stay valid and show another letter. All results are in <a href="https://github.com/sribalaji205/tenantcanary/blob/main/docs/implementation-plan.md">the project log</a>.</p>
     </div>
   </section>
 
@@ -640,13 +640,13 @@
       <div class="rv">
         <p class="eyebrow">10 · Quick start</p>
         <h2>Quick start (from source)</h2>
-        <p class="section-lede">TenantProof isn't on npm yet, so you build it from the repository. You need Node.js 22.18 or newer, and Docker for the lab.</p>
+        <p class="section-lede">TenantCanary isn't on npm yet, so you build it from the repository. You need Node.js 22.18 or newer, and Docker for the lab.</p>
       </div>
       <div class="qs">
         <div class="qs-step rv">
           <h3><span class="num">1</span>Run the lab</h3>
-<pre><code>git clone https://github.com/sribalaji205/tenantproof.git
-cd tenantproof
+<pre><code>git clone https://github.com/sribalaji205/tenantcanary.git
+cd tenantcanary
 npm ci
 docker compose up -d --wait   # storage for the lab
 npm run test:lab              # the same checks against every lab app
@@ -668,14 +668,14 @@ docker compose down</code></pre>
         </div>
         <div class="qs-step rv">
           <h3><span class="num">3</span>Add it to your project</h3>
-<pre><code>npm run build &amp;&amp; npm pack       # in the tenantproof folder
+<pre><code>npm run build &amp;&amp; npm pack       # in the tenantcanary folder
 cd ../your-app
-npm install --save-dev ../tenantproof/tenantproof-0.1.0.tgz</code></pre>
+npm install --save-dev ../tenantcanary/tenantcanary-0.1.0.tgz</code></pre>
         </div>
         <div class="qs-step rv">
           <h3><span class="num">4</span>Check one feature of your app</h3>
 <pre><code id="sample">import { test } from "node:test"; // or Vitest, Jest, Playwright
-import { assertIsolated, checkIsolation, createCanary, waitFor } from "tenantproof";
+import { assertIsolated, checkIsolation, createCanary, waitFor } from "tenantcanary";
 
 test("a report never contains another tenant's data", async () =&gt; {
   // Store each canary in that tenant's private data.
@@ -710,7 +710,7 @@ test("a report never contains another tenant's data", async () =&gt; {
 
   assertIsolated(verdict); // throws unless the verdict is PASS
 });</code></pre>
-          <p class="muted">The helpers <code>createTestTenant</code> and <code>queueIsQuiet</code> are yours. There are two complete examples: <a href="https://github.com/sribalaji205/tenantproof/blob/main/lab/test/lab.ts">the lab</a>, and <a href="https://github.com/sribalaji205/tenantproof/tree/main/examples/langfuse">Langfuse</a> with its BullMQ queues. The <a href="how-to-test-tenant-isolation/">guide</a> explains the idea without this library.</p>
+          <p class="muted">The helpers <code>createTestTenant</code> and <code>queueIsQuiet</code> are yours. There are two complete examples: <a href="https://github.com/sribalaji205/tenantcanary/blob/main/lab/test/lab.ts">the lab</a>, and <a href="https://github.com/sribalaji205/tenantcanary/tree/main/examples/langfuse">Langfuse</a> with its BullMQ queues. The <a href="how-to-test-tenant-isolation/">guide</a> explains the idea without this library.</p>
         </div>
       </div>
     </div>
@@ -742,8 +742,8 @@ test("a report never contains another tenant's data", async () =&gt; {
         <h2>Questions and answers</h2>
       </div>
       <div class="qa">
-        <div class="rv"><h3>How do I test tenant isolation in a multi-tenant app?</h3><p>Create two test customers and put a unique marker in each one's private data. Let one ask for the other's data, wait until all background jobs are done, then search everything it can read for the other's marker. The <a href="how-to-test-tenant-isolation/">step-by-step guide</a> shows how, with and without TenantProof.</p></div>
-        <div class="rv d1"><h3>Is it a vulnerability scanner?</h3><p>No. A scanner looks at an app from outside and guesses. TenantProof is a library for your own tests: you tell it how your app exports, downloads or searches, and it checks whether one customer's data reaches another. It covers what is often called BOLA or IDOR, and what happens after the API has answered.</p></div>
+        <div class="rv"><h3>How do I test tenant isolation in a multi-tenant app?</h3><p>Create two test customers and put a unique marker in each one's private data. Let one ask for the other's data, wait until all background jobs are done, then search everything it can read for the other's marker. The <a href="how-to-test-tenant-isolation/">step-by-step guide</a> shows how, with and without TenantCanary.</p></div>
+        <div class="rv d1"><h3>Is it a vulnerability scanner?</h3><p>No. A scanner looks at an app from outside and guesses. TenantCanary is a library for your own tests: you tell it how your app exports, downloads or searches, and it checks whether one customer's data reaches another. It covers what is often called BOLA or IDOR, and what happens after the API has answered.</p></div>
         <div class="rv"><h3>Does it replace row-level security?</h3><p>No, it tests the result. Row-level security in PostgreSQL protects the rows of a database. It doesn't cover a cache, a stored file, or a worker that connects with a role that bypasses it.</p></div>
         <div class="rv d1"><h3>Which queue, database or storage does it work with?</h3><p>Any. The library never talks to them, your test does. So far it has been used with BullMQ, PostgreSQL, ClickHouse, Redis, SQLite and S3-compatible storage.</p></div>
         <div class="rv"><h3>Which test runners can I use?</h3><p>Any runner in which a test fails when it throws an error: Node's own, Vitest, Jest or Playwright. Our own tests use Node's.</p></div>
@@ -763,9 +763,9 @@ test("a report never contains another tenant's data", async () =&gt; {
       <ol class="roadmap">
         <li class="done rv"><span class="when">done</span><div><h3>API, worker and stored file <span class="tag">built</span></h3><p>One check that follows a request from start to finish.</p></div></li>
         <li class="done rv"><span class="when">done</span><div><h3>Overlapping jobs, shared caches, Excel and PDF <span class="tag">built</span></h3><p>Leaks that only appear when two customers use the app at the same time, and in the files they download.</p></div></li>
-        <li class="done rv"><span class="when">done</span><div><h3>An app written by someone else <span class="tag">built</span></h3><p>Both checks against Langfuse. It found no leak there, and two weak spots in TenantProof itself. Both are fixed.</p></div></li>
+        <li class="done rv"><span class="when">done</span><div><h3>An app written by someone else <span class="tag">built</span></h3><p>Both checks against Langfuse. It found no leak there, and two weak spots in TenantCanary itself. Both are fixed.</p></div></li>
         <li class="now rv"><span class="when">next</span><div><h3>First npm release <span class="tag">to be decided</span></h3><p>It's ready to be tried. Until then, build it from source.</p></div></li>
-        <li class="rv"><span class="when">then</span><div><h3>Your leaks <span class="tag">open</span></h3><p>Has a worker, a cache or an export ever shown your customers the wrong data? <a href="https://github.com/sribalaji205/tenantproof/issues">Tell us how it happened</a>, without names or real data.</p></div></li>
+        <li class="rv"><span class="when">then</span><div><h3>Your leaks <span class="tag">open</span></h3><p>Has a worker, a cache or an export ever shown your customers the wrong data? <a href="https://github.com/sribalaji205/tenantcanary/issues">Tell us how it happened</a>, without names or real data.</p></div></li>
       </ol>
     </div>
   </section>
@@ -777,7 +777,7 @@ test("a report never contains another tenant's data", async () =&gt; {
       <div class="cta">
         <a class="btn primary" href="#quick-start">Get started</a>
         <a class="btn" href="how-to-test-tenant-isolation/">Read the guide</a>
-        <a class="btn" href="https://github.com/sribalaji205/tenantproof">View the source on GitHub</a>
+        <a class="btn" href="https://github.com/sribalaji205/tenantcanary">View the source on GitHub</a>
       </div>
     </div>
   </div>
@@ -785,8 +785,8 @@ test("a report never contains another tenant's data", async () =&gt; {
 
 <footer>
   <div class="wrap">
-    <span>TenantProof · open source under MIT</span>
-    <span><a href="how-to-test-tenant-isolation/">Guide</a> · <a href="https://github.com/sribalaji205/tenantproof">Source on GitHub</a> · <a href="https://github.com/sribalaji205/tenantproof/blob/main/ARCHITECTURE.md">Architecture</a> · <a href="https://github.com/sribalaji205/tenantproof/blob/main/SECURITY.md">Security policy</a> · <a href="https://github.com/sribalaji205/tenantproof/blob/main/LICENSE">MIT license</a></span>
+    <span>TenantCanary · open source under MIT</span>
+    <span><a href="how-to-test-tenant-isolation/">Guide</a> · <a href="https://github.com/sribalaji205/tenantcanary">Source on GitHub</a> · <a href="https://github.com/sribalaji205/tenantcanary/blob/main/ARCHITECTURE.md">Architecture</a> · <a href="https://github.com/sribalaji205/tenantcanary/blob/main/SECURITY.md">Security policy</a> · <a href="https://github.com/sribalaji205/tenantcanary/blob/main/LICENSE">MIT license</a></span>
   </div>
 </footer>
 

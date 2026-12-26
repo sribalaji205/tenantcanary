@@ -1,7 +1,7 @@
 import { AwsClient } from "aws4fetch";
 
 /** The S3-compatible server in compose.yaml. These credentials exist only inside that local container. */
-export const LOCAL_STORAGE = "http://127.0.0.1:18333/tenantproof-lab";
+export const LOCAL_STORAGE = "http://127.0.0.1:18333/tenantcanary-lab";
 const CREDENTIALS = { accessKeyId: "lab", secretAccessKey: "local-lab-only" };
 
 export interface Storage {

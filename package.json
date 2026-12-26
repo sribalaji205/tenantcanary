@@ -1,5 +1,5 @@
 {
-  "name": "tenantproof",
+  "name": "tenantcanary",
   "version": "0.1.0",
   "private": true,
   "description": "Tenant isolation checks that refuse to pass without proof, from the API call through background jobs to the file they produce.",
@@ -13,12 +13,12 @@
     "saas"
   ],
   "license": "MIT",
-  "homepage": "https://sribalaji205.github.io/tenantproof/",
+  "homepage": "https://sribalaji205.github.io/tenantcanary/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sribalaji205/tenantproof.git"
+    "url": "git+https://github.com/sribalaji205/tenantcanary.git"
   },
-  "bugs": "https://github.com/sribalaji205/tenantproof/issues",
+  "bugs": "https://github.com/sribalaji205/tenantcanary/issues",
   "type": "module",
   "exports": {
     ".": {

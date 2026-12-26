@@ -17,7 +17,7 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "paths": { "tenantproof": ["./src/index.ts"] }
+    "paths": { "tenantcanary": ["./src/index.ts"] }
   },
   "include": ["src", "test", "lab", "examples"]
 }

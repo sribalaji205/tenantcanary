@@ -1,6 +1,6 @@
 # Langfuse 4.105.0: an open-source app with a web server, a BullMQ worker, PostgreSQL, ClickHouse, Redis and file
 # storage. Disposable, and reachable from this machine only. All data is gone after `docker compose down`.
-name: tenantproof-langfuse
+name: tenantcanary-langfuse
 
 x-settings: &settings
   NEXTAUTH_URL: http://127.0.0.1:13000

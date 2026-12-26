@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { connect } from "node:net";
-import { createCanary, type Outcome, type Output, type Tenant, waitFor } from "tenantproof";
+import { createCanary, type Outcome, type Output, type Tenant, waitFor } from "tenantcanary";
 
 const APP = "http://127.0.0.1:13000";
 const PATIENCE = { timeoutMs: 60_000, intervalMs: 250 };
@@ -206,5 +206,5 @@ function openTelemetryTrace(traceId: string, input: string): object {
     endTimeUnixNano: String(now),
     attributes: [{ key: "langfuse.observation.input", value: { stringValue: input } }],
   };
-  return { resourceSpans: [{ resource: {}, scopeSpans: [{ scope: { name: "tenantproof" }, spans: [span] }] }] };
+  return { resourceSpans: [{ resource: {}, scopeSpans: [{ scope: { name: "tenantcanary" }, spans: [span] }] }] };
 }

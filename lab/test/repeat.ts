@@ -1,6 +1,6 @@
 // Runs every scenario that ends in PASS or FAIL many times, to find a verdict that changes from run to run.
 // Usage: npm run test:lab:repeat -- 200
-import { formatVerdict } from "tenantproof";
+import { formatVerdict } from "tenantcanary";
 import { startLab } from "./lab.ts";
 import { run, SCENARIOS, type Scenario } from "./scenarios.ts";
 

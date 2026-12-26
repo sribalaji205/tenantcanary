@@ -1,12 +1,12 @@
 # S3-compatible storage for the lab. Disposable, and reachable from this machine only.
-name: tenantproof-lab
+name: tenantcanary-lab
 services:
   storage:
     image: chrislusf/seaweedfs:4.59
     environment:
       AWS_ACCESS_KEY_ID: lab
       AWS_SECRET_ACCESS_KEY: local-lab-only
-      S3_BUCKET: tenantproof-lab
+      S3_BUCKET: tenantcanary-lab
     ports: ["127.0.0.1:18333:8333"]
     tmpfs: ["/data"]
     mem_limit: 512m

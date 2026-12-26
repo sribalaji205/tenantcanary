@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { createCanary, type Output, type OverlapCheck, type Tenant, waitFor } from "tenantproof";
+import { createCanary, type Output, type OverlapCheck, type Tenant, waitFor } from "tenantcanary";
 import { countOpenJobs, openDatabase } from "../src/db.ts";
 import type { Format } from "../src/formats.ts";
 import { connectStorage, LOCAL_STORAGE } from "../src/storage.ts";
@@ -38,7 +38,7 @@ export type Feature = Format | "project summary" | "account summary";
 /** Starts the app as it would run in production, as separate API and worker processes. */
 export async function startLab(options: LabOptions): Promise<Lab> {
   const { variant, jobsAtOnce = 4, storage = LOCAL_STORAGE, timeoutMs = 10_000 } = options;
-  const directory = await mkdtemp(join(tmpdir(), "tenantproof-lab-"));
+  const directory = await mkdtemp(join(tmpdir(), "tenantcanary-lab-"));
   const path = join(directory, "lab.db");
   const db = openDatabase(path);
   const processes: ChildProcess[] = [];
