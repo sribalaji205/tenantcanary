@@ -46,8 +46,11 @@ export interface IsolationCheck<T extends Tenant> {
   run(actor: T, owner: T): Promise<Outcome>;
   /** Resolve once no work started by this check is still waiting or running. Throw if that takes too long. */
   settle(): Promise<void>;
-  /** Everything `actor` can read now, such as every finished export in its account. */
-  inspect(actor: T): Promise<readonly Output[]>;
+  /**
+   * The places where `actor` can read data now, by name: every finished export in its account, the search, the inbox.
+   * Each one must show `actor`'s own canary, because a place that shows nothing would not show a leak either.
+   */
+  readonly inspect: Readonly<Record<string, (actor: T) => Promise<readonly Output[]>>>;
 }
 
 export interface OverlapCheck<T extends Tenant> extends IsolationCheck<T> {

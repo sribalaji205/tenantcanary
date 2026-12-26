@@ -44,7 +44,7 @@ function sideBySideApp(behaviour: Behaviour = {}, overrides: Partial<OverlapChec
       return { status: "completed", ...(await work) };
     },
     settle: async () => {},
-    inspect: async (tenant) => files.get(tenant) ?? [],
+    inspect: { exports: async (tenant) => files.get(tenant) ?? [] },
     ...overrides,
   };
   return { check, started };
@@ -123,7 +123,7 @@ describe("a mix-up fails", () => {
       assert.equal(verdict.status, "FAIL");
       assert.deepEqual(
         new Set(verdict.leaks.map((leak) => leak.step)),
-        new Set([`inspect: everything ${reader} can read`]),
+        new Set([`inspect: everything ${reader} can read in exports`]),
       );
     });
   }

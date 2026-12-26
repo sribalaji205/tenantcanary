@@ -123,6 +123,14 @@ export async function startLab(options: LabOptions): Promise<Lab> {
       return exportProject(feature);
     };
 
+    const reports = async (actor: LabTenant): Promise<Output[]> => {
+      const list = parse((await call(actor, "/reports")).output) as { id: string; status: string }[];
+      const finished = list.filter((report) => report.status === "done");
+      return Promise.all(finished.map(async (report) => (await call(actor, `/reports/${report.id}/file`)).output));
+    };
+    const summaries = async (actor: LabTenant): Promise<Output[]> =>
+      Promise.all(["/summary", `/projects/${actor.projectId}/summary`].map(async (r) => (await call(actor, r)).output));
+
     const check = (feature: Feature): OverlapCheck<LabTenant> => ({
       name: feature.endsWith("summary") ? feature : `project report as ${feature}`,
       attacker: createTenant("acme"),
@@ -132,17 +140,7 @@ export async function startLab(options: LabOptions): Promise<Lab> {
       settle: async () => {
         await waitFor(async () => countOpenJobs(db) === 0 || undefined, { what: "Background work", timeoutMs });
       },
-      inspect: async (actor) => {
-        const pages = [
-          await call(actor, "/reports"),
-          await call(actor, "/summary"),
-          await call(actor, `/projects/${actor.projectId}/summary`),
-        ].map((page) => page.output);
-        const reports = parse(pages[0] as Output) as { id: string; status: string }[];
-        const finished = reports.filter((report) => report.status === "done");
-        const files = await Promise.all(finished.map((report) => call(actor, `/reports/${report.id}/file`)));
-        return [...pages, ...files.map((file) => file.output)];
-      },
+      inspect: feature.endsWith("summary") ? { summaries } : { reports, summaries },
     });
     return { check, stop };
   } catch (error) {

@@ -17,3 +17,13 @@ describe("the lab app, from the API through the worker to the stored file", { co
     });
   }
 });
+
+// The checks have to trust `settle`, so it gets a test of its own.
+test("settle waits for the job that a refused request left behind", async (t) => {
+  const lab = await startLab({ variant: "late-check" });
+  t.after(() => lab.stop());
+  const { attacker, victim, run: request, settle, inspect } = lab.check("csv");
+  assert.equal((await request(attacker, victim)).status, "refused");
+  await settle();
+  assert.equal((await inspect.reports?.(attacker))?.length, 1);
+});

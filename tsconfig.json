@@ -19,5 +19,5 @@
     "noEmit": true,
     "paths": { "tenantproof": ["./src/index.ts"] }
   },
-  "include": ["src", "test", "lab"]
+  "include": ["src", "test", "lab", "examples"]
 }

@@ -50,7 +50,7 @@ export function fakeApp(behaviour: Behaviour, overrides: Partial<IsolationCheck<
       return !allowed && behaviour.authorize === "last" ? refused : { status: "completed", outputs: [output] };
     },
     settle: async () => {},
-    inspect: async (actor) => files.get(actor) ?? [],
+    inspect: { exports: async (actor) => files.get(actor) ?? [] },
     ...overrides,
   };
 }

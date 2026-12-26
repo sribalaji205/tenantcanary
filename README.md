@@ -5,7 +5,8 @@ background job to the file it produces. A check that proves nothing does not pas
 
 **[See the leak happen, step by step](https://sribalaji205.github.io/tenantproof/)**
 
-> **Status: early.** Two checks work end to end against the included lab app. Nothing is published to npm yet.
+> **Status: early.** Two checks work end to end against the included lab app, and against
+> [an open-source app written by someone else](examples/langfuse/). Nothing is published to npm yet.
 
 ## The problem
 
@@ -26,15 +27,15 @@ Plant a unique marker, a canary, in each tenant's private data. Then run one che
 
 1. **Controls.** Each tenant uses the feature on its own data and must find its own canary in the result.
 2. **Attack.** The attacker uses the feature on the victim's resource. A refusal is noted, not trusted.
-3. **Settle and inspect.** Once background work is quiet, everything the attacker can read is searched.
-4. **Control again.** The attacker's own request still works, so the refusal was not an outage.
+3. **Control again.** The attacker's own request still works, so the refusal was not an outage.
+4. **Settle and inspect.** Once background work is quiet, every place where the attacker can read data is searched.
 
 **`checkOverlap`: both tenants only use their own data, side by side.**
 
 1. **Controls.** One tenant after the other. This finds a cache that both of them share.
 2. **Overlap.** Both at the same moment, until their work has overlapped as often as you ask. This finds a worker that
    mixes up the jobs it is working on.
-3. **Settle and inspect.** Everything each of them can read is searched.
+3. **Settle and inspect.** Every place where one of them can read data is searched.
 
 | Verdict | Meaning |
 |---|---|
@@ -84,8 +85,11 @@ test("a report never contains another tenant's data", async () => {
     },
     // Resolve once no background job from this test is waiting or running.
     settle: () => queueIsQuiet(),
-    // Everything `actor` can read now.
-    inspect: (actor) => actor.downloadAllReports(),
+    // Every place where `actor` can read data now. Each one must show `actor`'s own canary.
+    inspect: {
+      reports: (actor) => actor.downloadAllReports(),
+      search: (actor) => actor.searchForEverything(),
+    },
     // For checkOverlap: how often both tenants' work must have overlapped.
     rounds: 20,
   };
@@ -97,6 +101,10 @@ test("a report never contains another tenant's data", async () => {
 
 `checkIsolation` alone needs neither `worked` nor `rounds`; its type is `IsolationCheck`.
 [lab/test/lab.ts](lab/test/lab.ts) is a complete working example of both.
+
+**Test your `settle` once.** It is the one function the check has to trust. Start a job without waiting for it, call
+`settle`, and make sure that the job is done. A `settle` that watches the wrong queue returns at once, and a leak that
+arrives a moment later can be missed.
 
 ## Files it can search
 
@@ -129,13 +137,32 @@ docker compose down
 
 **The lab is deliberately vulnerable. Run it on your own machine only.**
 
+## Tried on a real app
+
+[examples/langfuse](examples/langfuse/) runs the checks against Langfuse 4.105.0, an open-source app with a web server,
+a BullMQ worker, PostgreSQL, ClickHouse, Redis and file storage. Two new customers, acme and globex:
+
+| What happens | Answer | Verdict |
+|---|---|---|
+| Acme exports the traces of globex's project | 401 | `PASS` |
+| Acme downloads globex's finished export through its own project | 404 | `PASS` |
+| Acme reads globex's trace by its id | 200, with an empty list | `PASS` |
+| Both read a cached prompt with the same name, 100 times at the same moment | Each gets its own | `PASS` |
+| Globex invites acme's user, who then exports globex's traces | The file | `FAIL`, as it should |
+
+The last row shows that the check can see globex's data in a real export. We also removed one condition from a local
+copy of the app, twice: the project in the cache key, and the owner check of the download. The same checks found both.
+This is a test of TenantProof, not a security review of Langfuse.
+
 ## What it does not do yet
 
 - It finds data one tenant can **read**. It does not detect one tenant changing or deleting another's data.
 - `checkOverlap` proves that the work overlapped, not that it hit the one moment that matters. A rare mix-up can still
   be missed. More rounds find rarer ones.
-- It has been tested with the lab's own SQLite-backed queue and SeaweedFS. It has not been tested with BullMQ,
-  PostgreSQL, Redis or AWS S3, although nothing in the library depends on which one you use.
+- `checkOverlap` has to know when a job started and ended. Not every app stores that. Langfuse, for example, only
+  stores when an export ended.
+- It has been used with two apps, the lab and Langfuse, and with SeaweedFS as storage. Nothing in the library depends on
+  which queue, database or storage you use.
 
 A `PASS` covers one feature and two test tenants. It is not proof that the whole application is secure.
 

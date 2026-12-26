@@ -16,6 +16,8 @@ export type Evidence<T extends Tenant> = ReturnType<typeof gatherEvidence<T>>;
 export function gatherEvidence<T extends Tenant>(check: IsolationCheck<T>) {
   const { attacker, victim } = check;
   assertCanaries(attacker.canary, victim.canary);
+  const places = Object.entries(check.inspect);
+  if (places.length === 0) throw new TypeError("inspect must name at least one place to look for a leak.");
 
   const leaks: Leak[] = [];
   const gaps: string[] = [];
@@ -115,18 +117,20 @@ export function gatherEvidence<T extends Tenant>(check: IsolationCheck<T>) {
         async () => check.settle(),
         () => "quiet",
       ),
-    inspect: (tenant: T): Promise<void> => {
-      const name = `inspect: everything ${tenant.name} can read`;
-      return step(
-        name,
-        async () => check.inspect(tenant),
-        (outputs) => {
-          const { own, summary } = examine(name, tenant, outputs);
-          if (!own)
-            gaps.push(`${name}: ${tenant.name}'s own result is missing, so it may be looking in the wrong place.`);
-          return summary;
-        },
-      );
+    inspect: async (tenant: T): Promise<void> => {
+      for (const [place, read] of places) {
+        const name = `inspect: everything ${tenant.name} can read in ${place}`;
+        await step(
+          name,
+          async () => read(tenant),
+          (outputs) => {
+            const { own, summary } = examine(name, tenant, outputs);
+            if (!own)
+              gaps.push(`${name}: ${tenant.name}'s own canary is not there, so a leak would be missed there too.`);
+            return summary;
+          },
+        );
+      }
     },
     /** A leak outranks everything, and one gap rules out a pass. */
     verdict: (): Verdict => ({

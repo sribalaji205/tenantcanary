@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { gzipSync } from "node:zlib";
-import { assertIsolated, checkIsolation, createCanary, LeakError, NotProvenError } from "../src/index.ts";
+import { assertIsolated, checkIsolation, createCanary, LeakError, NotProvenError, type Output } from "../src/index.ts";
 import { scramble, zip } from "./build-files.ts";
 import { acme, type Behaviour, fakeApp, globex, SECURE } from "./fake-app.ts";
 
@@ -80,9 +81,25 @@ describe("a leak fails, and the report says where", () => {
     const body = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04, 0xff]), Buffer.from(globex.canary)]);
     const verdict = await checkIsolation({
       ...app,
-      inspect: async (actor) => [...(await app.inspect(actor)), { name: "archive.zip", body }],
+      inspect: { ...app.inspect, backups: async () => [{ name: "archive.zip", body }] },
     });
     assert.equal(verdict.status, "FAIL");
+  });
+
+  test("even when settle overlooks the job that a refused request left behind", async () => {
+    const app = fakeApp({ authorize: "last", rows: "by-owner" }, { settle: async () => {} });
+    let queue: Promise<unknown> = Promise.resolve();
+    const verdict = await checkIsolation({
+      ...app,
+      // One job after the other. Nobody waits for the job of a refused request.
+      run: async (actor, owner) => {
+        const job = queue.then(() => sleep(2)).then(() => app.run(actor, owner));
+        queue = job;
+        return actor === owner ? job : { status: "refused", detail: "HTTP 404", outputs: [] };
+      },
+    });
+    assert.equal(verdict.status, "FAIL");
+    assert.match(verdict.leaks[0]?.step ?? "", /^inspect: /);
   });
 
   test("even when another step proved nothing", async () => {
@@ -131,7 +148,7 @@ describe("no proof, no pass", () => {
     const app = fakeApp(SECURE);
     const extra = { name: "extra.bin", body: scramble(globex.canary) };
     return inconclusive(
-      { ...app, inspect: async (actor) => [...(await app.inspect(actor)), extra] },
+      { ...app, inspect: { ...app.inspect, downloads: async () => [extra] } },
       /extra\.bin was not searched/,
     );
   });
@@ -161,13 +178,19 @@ describe("no proof, no pass", () => {
       throw new Error("not async");
     };
     return inconclusive(
-      fakeApp(SECURE, { settle: boom, inspect: boom }),
-      /settle: .*not async[\s\S]*inspect: .*not async/,
+      fakeApp(SECURE, { settle: boom, inspect: { search: boom, inbox: boom } }),
+      /settle: .*not async[\s\S]*in search: not async[\s\S]*in inbox: not async/,
     );
   });
 
-  test("inspect looks in the wrong place", () =>
-    inconclusive(fakeApp(SECURE, { inspect: async () => [] }), /wrong place/));
+  test("one of the places to inspect shows nothing, not even the attacker's own data", () => {
+    const app = fakeApp(SECURE);
+    const search = async (): Promise<Output[]> => [{ name: "search", body: "no results" }];
+    return inconclusive(
+      { ...app, inspect: { search, ...app.inspect } },
+      /^inspect: everything acme can read in search: acme's own canary is not there/,
+    );
+  });
 
   test("run ignores whose resource it should use", () => {
     const app = fakeApp({ authorize: "never", rows: "by-owner" });
@@ -225,6 +248,11 @@ describe("reports are safe to log", () => {
       assert.ok(!text.toLowerCase().includes(secret.toLowerCase()), secret);
     assert.ok(text.includes("https://files.test/[globex's canary].csv?[redacted]"));
   });
+});
+
+test("a check without a place to inspect is refused before anything runs", async () => {
+  const run = (): never => assert.fail("run must not be called");
+  await assert.rejects(checkIsolation(fakeApp(SECURE, { inspect: {}, run })), /at least one place/);
 });
 
 describe("weak canaries are refused before anything runs", () => {

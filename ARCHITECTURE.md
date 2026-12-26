@@ -29,6 +29,7 @@ flowchart LR
 | `src/redact.ts` | Removes credentials from names and error messages |
 | `test/files/` | Files made by other programs, which the readers have to understand |
 | `lab/` | Example app with planted defects, and the check that finds them |
+| `examples/langfuse/` | The same checks against an open-source app written by someone else |
 | `site/` | Landing page: static files with no dependencies and no build step |
 
 ## Decisions
@@ -36,7 +37,13 @@ flowchart LR
 - **A leak outranks everything.** Seeing the victim's canary is proof by itself, so the verdict is `FAIL` even when
   another step failed.
 - **Anything unproven is a gap, and one gap rules out `PASS`.** This covers a tenant refused its own data, a canary
-  missing from its owner's result, an unreadable file, a timeout, and an `inspect` that misses the attacker's own file.
+  missing from its owner's result, an unreadable file, and a timeout.
+- **`inspect` names each place, and each place has to show the reader's own canary.** A place that shows nothing would
+  not show a leak either. This used to be one list for everything. In the Langfuse trial a wrong parameter made one of
+  the lists empty, and nobody would have noticed, because another place still showed the canary.
+- **The second control comes before `settle`, not at the end.** Its job queues up behind a job that the attack may have
+  left behind, so that job has had its turn even if `settle` watches the wrong queue. With a `settle` that never waits,
+  the lab's `late-check` app passed 25 times out of 25 in the old order, and fails 25 times out of 25 in this one.
 - **`run`, `settle` and `inspect` are all required.** An optional `settle` would let a test pass while a leaking job
   was still queued.
 - **An attack that returns the attacker's own data is a gap.** The likely cause is a `run` that ignores its `owner`
@@ -57,4 +64,5 @@ flowchart LR
   unread.
 - **No dependencies, and no queue or storage adapters.** Your test already has those clients.
 - **The lab uses a queue table in SQLite, not BullMQ.** BullMQ is MIT, but it depends on packages that are not, and this
-  project allows only MIT packages. The worker is still a separate process taking jobs from a queue.
+  project allows only MIT packages. The worker is still a separate process taking jobs from a queue. The Langfuse example
+  covers BullMQ: that app runs in Docker, so its packages are not installed here.

@@ -5,7 +5,7 @@
 | 1 | Ask SaaS developers whether a worker, cache or export has ever leaked data, and how they test for it | Not started |
 | 2 | First real test: API, worker and stored file, with planted defects | **Done**, results below |
 | 3 | Overlapping jobs, shared caches, Excel and PDF files, and 200 runs without a false failure | **Done**, results below |
-| 4 | Use it on an open-source app written by someone else | Not started |
+| 4 | Use it on an open-source app written by someone else | **Done**, results below |
 | 5 | Decide whether to publish v0.1. Check that the name is free first | Not started |
 
 `"private": true` in `package.json` blocks an accidental `npm publish` until step 5.
@@ -49,6 +49,33 @@ What went wrong on the way, so that it does not happen again:
 
 Not covered: one kind of damage cannot be noticed by any reader. If a digit changes in the table that says which letters
 a PDF font shows, and the table is not compressed, the file is still valid and simply shows another letter.
+
+## Step 4 result (26 Dec 2026)
+
+[examples/langfuse](../examples/langfuse/) runs both checks against Langfuse 4.105.0, unchanged, in Docker: a web server,
+a BullMQ worker, PostgreSQL, ClickHouse, Redis and SeaweedFS.
+
+| Check | Result |
+|---|---|
+| Langfuse keeps two customers apart | 4 of 4 checks pass: trace export, export download, trace by id, and a cached prompt read 100 times side by side |
+| The checks can fail there | Yes, three ways. Globex invites acme's user, and the export check finds globex's traces in the file. In a local copy without the project in the cache key, and in one without the owner check of the download, the same checks find the leak |
+| Repeated | 4 full runs, the same verdicts every time, 52 to 55 seconds each |
+| Code a user has to write | 210 lines for the app (sign-up, export, download, queues) and 120 for five checks |
+
+What the trial changed in the library:
+
+- **`inspect` names its places, and each one has to show the reader's own canary.** Our own first version searched an
+  empty list of traces, because of a wrong parameter. One list for everything hid that, so the check could have passed
+  without having looked.
+- **The second control comes before `settle` and `inspect`.** With a `settle` that never waits, the lab's `late-check`
+  app passed 25 times out of 25. In the new order the same mistake no longer hides the leak: it failed 25 times out of 25.
+
+After these changes: 166 unit tests pass on macOS (Node 24.19.0 and 22.18.0) and on Linux (arm64, Node 22.18.0), and so
+do the 22 lab tests. 200 more runs of each of the 17 repeated scenarios gave 3,400 correct results. 170 rules were broken
+one at a time, and a unit test failed for 167. The other three are the ones named above.
+
+Not possible: `checkOverlap` for Langfuse's exports. The app does not store when an export started, and it runs one at a
+time.
 
 ## Website (26 Dec 2026)
 
