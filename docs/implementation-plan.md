@@ -26,6 +26,17 @@ Run on macOS (Apple silicon) from a clean copy of the committed files, with Seaw
 Not checked yet: Linux, Windows, CI, large files, and any app other than the lab. What the library itself does not cover
 is listed in the [README](../README.md#what-it-does-not-do-yet).
 
+## Website (26 Dec 2026)
+
+The landing page is in `site/`. `.github/workflows/pages.yml` publishes it to
+<https://sribalaji205.github.io/tenantproof/> when a push to `main` changes it. It is plain HTML, CSS and JavaScript in
+one file, and it loads nothing from other sites.
+
+GitHub Pages has to be turned on once: repository Settings → Pages → Source → "GitHub Actions".
+
+The page repeats facts from this repository, so update it when one of them changes: the lab apps and their verdicts, the
+sample report, the 387 repeated runs, the limits, the roadmap and the code example.
+
 ## Decisions made in step 2
 
 - Development packages must be MIT. This ruled out BullMQ, Vitest, Express and the AWS SDK, which either are not MIT or

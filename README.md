@@ -3,6 +3,8 @@
 Tests that one customer of your SaaS cannot get another customer's data, all the way from the API call through the
 background job to the file it produces. A check that proves nothing does not pass.
 
+**[See the leak happen, step by step](https://sribalaji205.github.io/tenantproof/)**
+
 > **Status: early.** One check works end to end against the included lab app. Nothing is published to npm yet.
 
 ## The problem

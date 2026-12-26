@@ -22,6 +22,7 @@ flowchart LR
 | `src/report.ts` | Text report, and the errors that fail a test |
 | `src/redact.ts` | Removes credentials from names and error messages |
 | `lab/` | Example app with planted defects, and the check that finds them |
+| `site/` | Landing page: static files with no dependencies and no build step |
 
 ## Decisions
 
