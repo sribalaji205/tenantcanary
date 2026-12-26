@@ -1,4 +1,4 @@
-import type { Verdict } from "./check.ts";
+import type { Verdict } from "./types.ts";
 
 /** The verdict as text: every leak, everything left unproven, and what each step did. */
 export function formatVerdict(verdict: Verdict): string {

@@ -5,25 +5,36 @@ background job to the file it produces. A check that proves nothing does not pas
 
 **[See the leak happen, step by step](https://sribalaji205.github.io/tenantproof/)**
 
-> **Status: early.** One check works end to end against the included lab app. Nothing is published to npm yet.
+> **Status: early.** Two checks work end to end against the included lab app. Nothing is published to npm yet.
 
 ## The problem
 
-Most isolation tests ask the API for another tenant's record and expect a 403 or 404. That misses two things:
+Most isolation tests ask the API for another tenant's record and expect a 403 or 404. That misses three things:
 
 - **The status code is not the outcome.** An API can answer 404 and still have queued the job that writes the other
   tenant's data into the caller's export. The lab contains exactly this bug.
 - **A broken app looks safe.** If exports fail for everyone, the worker is down, or the file is a format the test
   cannot read, "no leaked data found" is true and means nothing.
+- **Real customers use the app at the same time.** A cache or a variable that two of them share only leaks when their
+  work overlaps, and a test that sends one request at a time never sees it.
 
 ## How it works
 
-Plant a unique marker, a canary, in each tenant's private data. `checkIsolation` then runs these steps:
+Plant a unique marker, a canary, in each tenant's private data. Then run one check or both.
+
+**`checkIsolation`: one tenant tries to get the other's data.**
 
 1. **Controls.** Each tenant uses the feature on its own data and must find its own canary in the result.
 2. **Attack.** The attacker uses the feature on the victim's resource. A refusal is noted, not trusted.
 3. **Settle and inspect.** Once background work is quiet, everything the attacker can read is searched.
 4. **Control again.** The attacker's own request still works, so the refusal was not an outage.
+
+**`checkOverlap`: both tenants only use their own data, side by side.**
+
+1. **Controls.** One tenant after the other. This finds a cache that both of them share.
+2. **Overlap.** Both at the same moment, until their work has overlapped as often as you ask. This finds a worker that
+   mixes up the jobs it is working on.
+3. **Settle and inspect.** Everything each of them can read is searched.
 
 | Verdict | Meaning |
 |---|---|
@@ -39,14 +50,15 @@ You supply the parts only your app knows: how to create a tenant, start the work
 
 ```ts
 import { test } from "node:test"; // or Vitest, Jest, Playwright
-import { assertIsolated, checkIsolation, createCanary, waitFor } from "tenantproof";
+import { assertIsolated, checkIsolation, checkOverlap, createCanary, waitFor } from "tenantproof";
+import type { OverlapCheck } from "tenantproof";
 
 test("a report never contains another tenant's data", async () => {
   // Create two tenants and store each canary in that tenant's private data.
   const acme = await createTestTenant("acme", createCanary());
   const globex = await createTestTenant("globex", createCanary());
 
-  const verdict = await checkIsolation({
+  const check: OverlapCheck<TestTenant> = {
     name: "report export",
     attacker: acme,
     victim: globex,
@@ -60,31 +72,53 @@ test("a report never contains another tenant's data", async () => {
           outputs: [{ name: "response", body: response.text }],
         };
       }
-      const file = await waitFor(() => actor.downloadIfReady(response.reportId), {
+      const report = await waitFor(() => actor.finishedReport(response.reportId), {
         what: "The export",
         timeoutMs: 30_000,
       });
-      return { status: "completed", outputs: [{ name: "report.csv", body: file }] };
+      return {
+        status: "completed",
+        outputs: [{ name: "report.xlsx", body: await actor.download(report) }],
+        worked: { from: report.startedAt, to: report.finishedAt }, // for checkOverlap
+      };
     },
     // Resolve once no background job from this test is waiting or running.
     settle: () => queueIsQuiet(),
     // Everything `actor` can read now.
     inspect: (actor) => actor.downloadAllReports(),
-  });
+    // For checkOverlap: how often both tenants' work must have overlapped.
+    rounds: 20,
+  };
 
-  assertIsolated(verdict);
+  assertIsolated(await checkIsolation(check));
+  assertIsolated(await checkOverlap(check));
 });
 ```
 
-Outputs can be bytes or text. Plain text in UTF-8 or UTF-16 is searched as it is. For PDF, Excel or zip files, extract
-the text yourself and pass it as a string; otherwise the check reports `INCONCLUSIVE`, not `PASS`.
+`checkIsolation` alone needs neither `worked` nor `rounds`; its type is `IsolationCheck`.
+[lab/test/lab.ts](lab/test/lab.ts) is a complete working example of both.
 
-[lab/test/lab.ts](lab/test/lab.ts) is a complete working example.
+## Files it can search
+
+Pass a file as it is. What cannot be read completely makes the check `INCONCLUSIVE`, never `PASS`.
+
+| Read | Not read: extract the text yourself and pass it as a string |
+|---|---|
+| Text, CSV, JSON, HTML and XML, in UTF-8 or UTF-16 | Encrypted files |
+| Excel (`.xlsx`), Word (`.docx`) and OpenDocument (`.ods`, `.odt`) | Older Excel files (`.xls`) and binary ones (`.xlsb`) |
+| PDF | PDFs with a font that does not say which letters it shows |
+| zip and gzip, also inside each other | Anything else that is not text, such as Parquet or Brotli |
+
+Words that are split by formatting are found, for example when half of a cell is bold. **Text inside a picture is never
+found.** Pictures in a document do not stop a `PASS`, because most reports have a logo, but the report says how many
+were not searched.
 
 ## Try the lab
 
-The lab is a small app with a real API process, a real worker process and S3-compatible storage, in six variants. Four
-are broken on purpose. The same check runs against all of them. You need Node 22.18 or newer and Docker.
+The lab is a small app with a real API process, a real worker process and S3-compatible storage, in eight variants. Six
+are broken on purpose: a missing filter, a trusted id, a job that runs after a 404, a shared cache, a variable shared
+between jobs, and an API that refuses everyone. The same checks run against all of them. You need Node 22.18 or newer
+and Docker.
 
 ```sh
 npm ci
@@ -98,7 +132,8 @@ docker compose down
 ## What it does not do yet
 
 - It finds data one tenant can **read**. It does not detect one tenant changing or deleting another's data.
-- It runs one request at a time, so it cannot find leaks that need overlapping requests or jobs.
+- `checkOverlap` proves that the work overlapped, not that it hit the one moment that matters. A rare mix-up can still
+  be missed. More rounds find rarer ones.
 - It has been tested with the lab's own SQLite-backed queue and SeaweedFS. It has not been tested with BullMQ,
   PostgreSQL, Redis or AWS S3, although nothing in the library depends on which one you use.
 

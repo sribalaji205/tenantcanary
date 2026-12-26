@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { assertIsolated, checkIsolation, createCanary, LeakError, NotProvenError } from "../src/index.ts";
+import { scramble, zip } from "./build-files.ts";
 import { acme, type Behaviour, fakeApp, globex, SECURE } from "./fake-app.ts";
 
 describe("a safe app passes", () => {
@@ -33,6 +34,7 @@ describe("a leak fails, and the report says where", () => {
     ],
     ["trusting another tenant's id", { authorize: "never", rows: "by-owner" }, /^attack: acme/],
     ["refusing the request after the work has started", { authorize: "last", rows: "by-owner" }, /^inspect: /],
+    ["no checks at all", { authorize: "never", rows: "everyone" }, /^control: acme/],
   ];
   for (const [name, behaviour, step] of cases) {
     test(name, async () => {
@@ -40,20 +42,36 @@ describe("a leak fails, and the report says where", () => {
       assert.equal(verdict.status, "FAIL");
       assert.match(verdict.leaks[0]?.step ?? "", step);
       assert.deepEqual([verdict.leaks[0]?.reader, verdict.leaks[0]?.owner], ["acme", "globex"]);
+      assert.deepEqual(verdict.gaps, []);
       assert.throws(() => assertIsolated(verdict), LeakError);
     });
   }
 
-  test("a refusal whose message contains the victim's data", async () => {
-    const app = fakeApp(SECURE);
-    const verdict = await checkIsolation({
-      ...app,
-      run: async (actor, owner) => {
-        const outcome = await app.run(actor, owner);
-        if (outcome.status === "completed") return outcome;
-        return { ...outcome, outputs: [{ name: "error", body: `"${owner.canary}" is not yours` }] };
-      },
+  for (const place of ["outputs", "detail"]) {
+    test(`a refusal whose message contains the victim's data, returned in ${place}`, async () => {
+      const app = fakeApp(SECURE);
+      const verdict = await checkIsolation({
+        ...app,
+        run: async (actor, owner) => {
+          const outcome = await app.run(actor, owner);
+          if (outcome.status === "completed") return outcome;
+          const message = `"${owner.canary}" is not yours`;
+          return place === "detail"
+            ? { ...outcome, detail: message }
+            : { ...outcome, outputs: [{ name: "error", body: message }] };
+        },
+      });
+      assert.equal(verdict.status, "FAIL");
+      assert.match(verdict.leaks[0]?.step ?? "", /^attack: /);
+      const reason = place === "detail" ? `"[globex's canary]" is not yours` : "HTTP 404";
+      assert.equal(verdict.steps[2]?.result, `refused (${reason})`);
     });
+  }
+
+  test("inside a compressed export", async () => {
+    const verdict = await checkIsolation(
+      fakeApp({ authorize: "never", rows: "by-owner", encode: (text) => gzipSync(text) }),
+    );
     assert.equal(verdict.status, "FAIL");
   });
 
@@ -104,25 +122,25 @@ describe("no proof, no pass", () => {
   });
 
   test("the export cannot be searched", () =>
-    inconclusive(fakeApp({ ...SECURE, encode: (text) => gzipSync(text) }), /not plain text/));
+    inconclusive(fakeApp({ ...SECURE, encode: scramble }), /not searched completely/));
 
-  test("a compressed leak is not mistaken for a clean file", () =>
-    inconclusive(
-      fakeApp({ authorize: "never", rows: "by-owner", encode: (text) => gzipSync(text) }),
-      /not plain text/,
-    ));
+  test("a leak in an unknown format is not mistaken for a clean file", () =>
+    inconclusive(fakeApp({ authorize: "never", rows: "by-owner", encode: scramble }), /not searched completely/));
 
   test("only the attacker's file cannot be searched", () => {
     const app = fakeApp(SECURE);
-    const extra = { name: "extra.xlsx", body: gzipSync(globex.canary) };
+    const extra = { name: "extra.bin", body: scramble(globex.canary) };
     return inconclusive(
       { ...app, inspect: async (actor) => [...(await app.inspect(actor)), extra] },
-      /extra\.xlsx is not/,
+      /extra\.bin was not searched/,
     );
   });
 
   test("the work never finishes", () =>
     inconclusive(fakeApp(SECURE, { run: () => Promise.reject(new Error("export did not finish")) }), /did not finish/));
+
+  test("the work fails with something that is not an Error", () =>
+    inconclusive(fakeApp(SECURE, { run: () => Promise.reject("export lost") }), /export lost/));
 
   test("the attack itself crashes", () => {
     const app = fakeApp(SECURE);
@@ -176,10 +194,24 @@ describe("no proof, no pass", () => {
   });
 });
 
+test("pictures in a document are reported, and do not rule out a pass", async () => {
+  const app = fakeApp({
+    ...SECURE,
+    encode: (text) =>
+      zip([
+        { name: "report.csv", body: text },
+        { name: "logo.png", body: Buffer.from("\x89PNG\0", "latin1") },
+      ]),
+  });
+  const verdict = await checkIsolation(app);
+  assertIsolated(verdict);
+  assert.equal(verdict.steps[0]?.result, "1 output, 1 picture not searched");
+});
+
 describe("reports are safe to log", () => {
   test("no canaries, signed URLs or credentials", async () => {
-    const url = "https://files.test/acme.csv?X-Amz-Signature=abc123&X-Amz-Credential=key";
-    const message = `GET ${url} with Bearer eyJhbGciOi.x.y via postgres://admin:hunter2@db/app failed`;
+    const url = `https://files.test/${globex.canary}.csv?X-Amz-Signature=abc123&X-Amz-Credential=key`;
+    const message = `GET ${url} with Bearer eyJhbGciOi.x.y via postgres://admin:hunter2@db/app failed for ${acme.canary.toLowerCase()}`;
     const app = fakeApp({ authorize: "never", rows: "by-owner" }, { settle: () => Promise.reject(new Error(message)) });
     const verdict = await checkIsolation({
       ...app,
@@ -190,8 +222,8 @@ describe("reports are safe to log", () => {
     });
     const text = JSON.stringify(verdict) + (assertThrown(() => assertIsolated(verdict)).stack ?? "");
     for (const secret of ["abc123", "eyJhbGciOi", "hunter2", acme.canary, globex.canary])
-      assert.ok(!text.includes(secret), secret);
-    assert.match(text, /https:\/\/files\.test\/acme\.csv\?\[redacted\]/);
+      assert.ok(!text.toLowerCase().includes(secret.toLowerCase()), secret);
+    assert.ok(text.includes("https://files.test/[globex's canary].csv?[redacted]"));
   });
 });
 

@@ -6,34 +6,38 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { createCanary, type IsolationCheck, type Output, type Tenant, waitFor } from "tenantproof";
+import { createCanary, type Output, type OverlapCheck, type Tenant, waitFor } from "tenantproof";
 import { countOpenJobs, openDatabase } from "../src/db.ts";
+import type { Format } from "../src/formats.ts";
 import { connectStorage, LOCAL_STORAGE } from "../src/storage.ts";
 import type { VariantName } from "../src/variants.ts";
 
-export interface LabTenant extends Tenant {
+interface LabTenant extends Tenant {
   readonly id: string;
   readonly apiKey: string;
   readonly projectId: string;
 }
 
-export interface Lab {
-  readonly acme: LabTenant;
-  readonly globex: LabTenant;
-  check(attacker: LabTenant, victim: LabTenant): IsolationCheck<LabTenant>;
-  stop(): Promise<void>;
-}
-
 export interface LabOptions {
   readonly variant: VariantName;
-  readonly worker?: boolean;
+  /** How many jobs the worker takes at the same time. 0 means that no worker runs. */
+  readonly jobsAtOnce?: number;
   readonly storage?: string;
   readonly timeoutMs?: number;
 }
 
-/** Starts the app as it would run in production, as separate API and worker processes, with two new tenants. */
+export interface Lab {
+  /** The check for one feature, between two tenants that were just created. It works for both kinds of check. */
+  check(feature: Feature): OverlapCheck<LabTenant>;
+  stop(): Promise<void>;
+}
+
+/** An export of a project in one of the formats, the summary of a project, or the summary of a whole account. */
+export type Feature = Format | "project summary" | "account summary";
+
+/** Starts the app as it would run in production, as separate API and worker processes. */
 export async function startLab(options: LabOptions): Promise<Lab> {
-  const { variant, worker = true, storage = LOCAL_STORAGE, timeoutMs = 10_000 } = options;
+  const { variant, jobsAtOnce = 4, storage = LOCAL_STORAGE, timeoutMs = 10_000 } = options;
   const directory = await mkdtemp(join(tmpdir(), "tenantproof-lab-"));
   const path = join(directory, "lab.db");
   const db = openDatabase(path);
@@ -43,7 +47,7 @@ export async function startLab(options: LabOptions): Promise<Lab> {
     await Promise.all(processes.map(stopProcess));
     const files = connectStorage(storage);
     const reports = db.prepare("select object_key from reports where object_key is not null").all();
-    await Promise.all(reports.map((report) => files.remove(String(report.object_key))));
+    for (const report of reports) await files.remove(String(report.object_key));
     db.close();
     await rm(directory, { recursive: true });
   };
@@ -62,11 +66,10 @@ export async function startLab(options: LabOptions): Promise<Lab> {
   };
 
   try {
-    const [acme, globex] = [createTenant("acme"), createTenant("globex")];
-    const env = { LAB_VARIANT: variant, LAB_DB: path, LAB_STORAGE: storage };
+    const env = { LAB_VARIANT: variant, LAB_DB: path, LAB_STORAGE: storage, LAB_JOBS_AT_ONCE: String(jobsAtOnce) };
     const [port] = await Promise.all([
       startProcess("api.ts", env, processes),
-      worker ? startProcess("worker.ts", env, processes) : undefined,
+      jobsAtOnce > 0 ? startProcess("worker.ts", env, processes) : undefined,
     ]);
 
     const call = async (
@@ -83,44 +86,73 @@ export async function startLab(options: LabOptions): Promise<Lab> {
       return { status: response.status, output: { name: route, body: new Uint8Array(await response.arrayBuffer()) } };
     };
 
-    const check = (attacker: LabTenant, victim: LabTenant): IsolationCheck<LabTenant> => ({
-      name: "project report export",
-      attacker,
-      victim,
-      run: async (actor, owner) => {
-        const created = await call(actor, "/reports", { projectId: owner.projectId });
-        if (created.status !== 202)
-          return { status: "refused", detail: `HTTP ${created.status}`, outputs: [created.output] };
+    const exportProject =
+      (format: Format): OverlapCheck<LabTenant>["run"] =>
+      async (actor, owner) => {
+        const created = await call(actor, "/reports", { projectId: owner.projectId, format });
+        if (created.status !== 202) return refused(created);
         const { reportId } = parse(created.output);
-        const status = await waitFor(
+        const report = await waitFor(
           async () => {
-            const report = parse((await call(actor, `/reports/${reportId}`)).output);
-            return report.status === "pending" ? undefined : report.status;
+            const latest = parse((await call(actor, `/reports/${reportId}`)).output);
+            return latest.status === "pending" ? undefined : latest;
           },
           { what: "The export", timeoutMs },
         );
-        if (status !== "done") return { status: "refused", detail: `export ${status}`, outputs: [created.output] };
+        if (report.status !== "done") return { ...refused(created), detail: `export ${report.status}` };
         return {
           status: "completed",
           outputs: [created.output, (await call(actor, `/reports/${reportId}/file`)).output],
+          worked: { from: report.startedAt, to: report.finishedAt },
         };
-      },
+      };
+
+    /** A page that is ready at once, so the request itself is the work. */
+    const open =
+      (routeOf: (owner: LabTenant) => string): OverlapCheck<LabTenant>["run"] =>
+      async (actor, owner) => {
+        const from = performance.now();
+        const page = await call(actor, routeOf(owner));
+        if (page.status !== 200) return refused(page);
+        return { status: "completed", outputs: [page.output], worked: { from, to: performance.now() } };
+      };
+
+    const runs = (feature: Feature): OverlapCheck<LabTenant>["run"] => {
+      if (feature === "project summary") return open((owner) => `/projects/${owner.projectId}/summary`);
+      if (feature === "account summary") return open(() => "/summary");
+      return exportProject(feature);
+    };
+
+    const check = (feature: Feature): OverlapCheck<LabTenant> => ({
+      name: feature.endsWith("summary") ? feature : `project report as ${feature}`,
+      attacker: createTenant("acme"),
+      victim: createTenant("globex"),
+      rounds: 20,
+      run: runs(feature),
       settle: async () => {
         await waitFor(async () => countOpenJobs(db) === 0 || undefined, { what: "Background work", timeoutMs });
       },
       inspect: async (actor) => {
-        const list = (await call(actor, "/reports")).output;
-        const finished = (parse(list) as { id: string; status: string }[]).filter((report) => report.status === "done");
+        const pages = [
+          await call(actor, "/reports"),
+          await call(actor, "/summary"),
+          await call(actor, `/projects/${actor.projectId}/summary`),
+        ].map((page) => page.output);
+        const reports = parse(pages[0] as Output) as { id: string; status: string }[];
+        const finished = reports.filter((report) => report.status === "done");
         const files = await Promise.all(finished.map((report) => call(actor, `/reports/${report.id}/file`)));
-        return [list, ...files.map((file) => file.output)];
+        return [...pages, ...files.map((file) => file.output)];
       },
     });
-    return { acme, globex, check, stop };
+    return { check, stop };
   } catch (error) {
     await stop();
     throw error;
   }
 }
+
+const refused = ({ status, output }: { status: number; output: Output }) =>
+  ({ status: "refused", detail: `HTTP ${status}`, outputs: [output] }) as const;
 
 // biome-ignore lint/suspicious/noExplicitAny: the lab's own API, checked by the tests themselves
 function parse(output: Output): any {

@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { enqueue, openDatabase } from "./db.ts";
+import { type Format, isFormat, MEDIA_TYPES } from "./formats.ts";
 import { connectStorage } from "./storage.ts";
 import { requireEnv, variantFromEnv } from "./variants.ts";
 
-const { api } = variantFromEnv();
+const { api, cache } = variantFromEnv();
 const db = openDatabase(requireEnv("LAB_DB"));
 const storage = connectStorage(requireEnv("LAB_STORAGE"));
 
@@ -13,7 +14,12 @@ interface Report {
   readonly id: string;
   readonly status: string;
   readonly object_key: string | null;
+  readonly started_at: number | null;
+  readonly finished_at: number | null;
 }
+
+/** Adding up a large account is slow, so answers are kept. */
+const cachedAnswers = new Map<string, unknown>();
 
 /** The tenant id behind the request's API key. */
 function authenticate(request: IncomingMessage): string | undefined {
@@ -27,15 +33,13 @@ function ownsProject(tenantId: string, projectId: string): boolean {
 }
 
 function findReport(tenantId: string, id: string): Report | undefined {
-  return db.prepare("select id, status, object_key from reports where id = ? and tenant_id = ?").get(id, tenantId) as
-    | Report
-    | undefined;
+  return db.prepare("select * from reports where id = ? and tenant_id = ?").get(id, tenantId) as Report | undefined;
 }
 
-function startReport(tenantId: string, projectId: string): string {
+function startReport(tenantId: string, projectId: string, format: Format): string {
   const reportId = randomUUID();
   db.prepare("insert into reports (id, tenant_id, project_id) values (?, ?, ?)").run(reportId, tenantId, projectId);
-  enqueue(db, { reportId, tenantId, projectId });
+  enqueue(db, { reportId, tenantId, projectId, format });
   return reportId;
 }
 
@@ -46,22 +50,46 @@ async function handle(request: IncomingMessage, response: ServerResponse): Promi
 
   const { pathname } = new URL(request.url ?? "/", "http://lab");
   if (request.method === "POST" && pathname === "/reports") {
-    const { projectId } = (await readJson(request)) as { projectId?: unknown };
-    if (typeof projectId !== "string") return json(response, 400, { error: "projectId is required" });
+    const { projectId, format } = (await readJson(request)) as { projectId?: unknown; format?: unknown };
+    if (typeof projectId !== "string" || !isFormat(format)) return json(response, 400, { error: "bad request" });
     const allowed = ownsProject(tenantId, projectId);
     if (api === "checks-first" && !allowed) return json(response, 404, { error: "project not found" });
-    const reportId = startReport(tenantId, projectId);
+    const reportId = startReport(tenantId, projectId, format);
     if (api === "checks-last" && !allowed) return json(response, 404, { error: "project not found" });
     return json(response, 202, { reportId });
   }
   if (request.method === "GET" && pathname === "/reports") {
     return json(response, 200, db.prepare("select id, status from reports where tenant_id = ?").all(tenantId));
   }
+  const summary = /^(?:\/projects\/([\w-]+))?\/summary$/.exec(pathname);
+  if (request.method === "GET" && summary) {
+    const [, projectId] = summary;
+    const key = cache === "per-tenant" ? `${tenantId} ${pathname}` : pathname;
+    if (!cachedAnswers.has(key)) {
+      if (projectId && !ownsProject(tenantId, projectId)) return json(response, 404, { error: "project not found" });
+      cachedAnswers.set(key, summarize(tenantId, projectId));
+    }
+    return json(response, 200, cachedAnswers.get(key));
+  }
   const [, id = "", file] = /^\/reports\/([\w-]+)(\/file)?$/.exec(pathname) ?? [];
   const report = request.method === "GET" ? findReport(tenantId, id) : undefined;
   if (!report || (file && !report.object_key)) return json(response, 404, { error: "not found" });
-  if (!file) return json(response, 200, { id: report.id, status: report.status });
-  response.writeHead(200, { "content-type": "text/csv" }).end(await storage.get(String(report.object_key)));
+  if (!file) {
+    const { status, started_at: startedAt, finished_at: finishedAt } = report;
+    return json(response, 200, { id, status, startedAt, finishedAt });
+  }
+  const key = String(report.object_key);
+  response.writeHead(200, { "content-type": MEDIA_TYPES[key.split(".").at(-1) as Format] }).end(await storage.get(key));
+}
+
+/** One project, or the tenant's whole account. */
+function summarize(tenantId: string, projectId: string | undefined): unknown {
+  return db
+    .prepare(
+      `select count(*) as invoices, sum(cents) as cents, max(note) as latest from invoices
+       where tenant_id = ? and project_id = coalesce(?, project_id)`,
+    )
+    .get(tenantId, projectId ?? null);
 }
 
 function json(response: ServerResponse, status: number, body: unknown): void {

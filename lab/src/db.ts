@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import type { Format } from "./formats.ts";
 
 const SCHEMA = `
   pragma journal_mode = wal;
@@ -10,7 +11,7 @@ const SCHEMA = `
   );
   create table if not exists reports (
     id text primary key, tenant_id text not null references tenants, project_id text not null references projects,
-    status text not null default 'pending', object_key text
+    status text not null default 'pending', object_key text, started_at integer, finished_at integer
   );
   create table if not exists jobs (
     id integer primary key, payload text not null, state text not null default 'waiting', error text
@@ -28,6 +29,7 @@ export interface ReportJob {
   readonly reportId: string;
   readonly tenantId: string;
   readonly projectId: string;
+  readonly format: Format;
 }
 
 export function enqueue(db: DatabaseSync, job: ReportJob): void {

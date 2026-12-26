@@ -32,6 +32,7 @@
     "format": "biome check --write .",
     "test": "node --test \"test/**/*.test.ts\"",
     "test:lab": "npm run build && node --disable-warning=ExperimentalWarning --test \"lab/test/**/*.test.ts\"",
+    "test:lab:repeat": "npm run build && node --disable-warning=ExperimentalWarning lab/test/repeat.ts",
     "check:package": "node scripts/check-package.mjs",
     "verify": "npm run typecheck && npm run lint && npm test && npm run build && npm run check:package"
   },

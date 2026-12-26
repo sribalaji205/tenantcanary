@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { deflateSync, gzipSync } from "node:zlib";
 import { createCanary, waitFor } from "../src/index.ts";
 import { scan } from "../src/scan.ts";
+import { scramble } from "./build-files.ts";
 
 const canary = createCanary();
 const utf16le = (text: string): Buffer => Buffer.from(`\ufeff${text}`, "utf16le");
@@ -28,25 +28,27 @@ describe("scan finds a canary in", () => {
   ];
   for (const [name, body] of bodies) {
     test(name, () => {
-      const found = scan({ name, body });
-      assert.deepEqual([found.readable, found.contains(canary), found.contains(createCanary())], [true, true, false]);
+      const { found, unread } = scan({ name, body }, [canary, createCanary()]);
+      assert.deepEqual([[...found], unread], [[canary], []]);
     });
   }
 });
 
 describe("scan does not claim to have read", () => {
   const bodies: [string, Uint8Array][] = [
-    ["gzip", gzipSync(canary)],
-    ["a zip or xlsx", Buffer.concat([Buffer.from("PK\x03\x04"), deflateSync(canary)])],
-    ["a PDF, even one that is plain ASCII", Buffer.from("%PDF-1.7\nstream\nGasbW0b\nendstream")],
+    ["a format nobody knows", scramble(canary)],
+    ["the start of a zip", Buffer.from("PK\x03\x04")],
+    ["the start of a PDF, which is plain text", Buffer.from("%PDF-1.7\nstream\nGasbW0b\nendstream")],
     ["a PNG", Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00])],
     ["UTF-16 without a byte order mark", utf16le(canary).subarray(2)],
   ];
-  for (const [name, body] of bodies) test(name, () => assert.equal(scan({ name, body }).readable, false));
+  for (const [name, body] of bodies) {
+    test(name, () => assert.equal(scan({ name, body }, [canary]).unread.length, 1));
+  }
 
   test("but an empty file is readable and holds nothing", () => {
-    const found = scan({ name: "empty.csv", body: new Uint8Array() });
-    assert.deepEqual([found.readable, found.contains(canary)], [true, false]);
+    const { found, unread } = scan({ name: "empty.csv", body: new Uint8Array() }, [canary]);
+    assert.deepEqual([[...found], unread], [[], []]);
   });
 });
 
